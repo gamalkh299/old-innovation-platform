@@ -1,0 +1,383 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}الشارات - منصة الابتكار المؤسسي{% endblock %}
+
+{% block extra_css %}
+<style>
+    .badges-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 40px;
+        color: white;
+        margin-bottom: 30px;
+    }
+    .badge-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+        height: 100%;
+        position: relative;
+        overflow: hidden;
+    }
+    .badge-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .badge-card.earned {
+        border: 3px solid #28a745;
+    }
+    .badge-card.earned::before {
+        content: '✓';
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: #28a745;
+        color: white;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+    .badge-icon {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto 20px;
+        position: relative;
+    }
+    .badge-icon img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+    .badge-icon i {
+        font-size: 60px;
+    }
+    .badge-bronze { color: #CD7F32; }
+    .badge-silver { color: #C0C0C0; }
+    .badge-gold { color: #FFD700; }
+    .badge-platinum { color: #E5E4E2; }
+    .badge-locked {
+        opacity: 0.5;
+        filter: grayscale(100%);
+    }
+    .progress-ring {
+        width: 120px;
+        height: 120px;
+        margin: 0 auto 20px;
+    }
+    .progress-ring__circle {
+        stroke-dasharray: 377;
+        stroke-dashoffset: 377;
+        transition: stroke-dashoffset 1s;
+        transform: rotate(-90deg);
+        transform-origin: 50% 50%;
+    }
+    .filter-tabs .nav-link {
+        color: #667eea;
+        font-weight: 500;
+        border-radius: 25px;
+        padding: 10px 25px;
+        margin: 0 5px;
+    }
+    .filter-tabs .nav-link.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="badges-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-4 mb-3">
+                    <i class="fas fa-award"></i> الشارات
+                </h1>
+                <p class="lead mb-0">
+                    {% if my_badges %}
+                        شاراتك المكتسبة والمتاحة
+                    {% else %}
+                        اكتشف جميع الشارات المتاحة واكسبها!
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-md-4 text-center">
+                {% if user.is_authenticated %}
+                <div class="bg-white text-dark rounded p-3">
+                    <h2 class="mb-0">{{ user.badges.count|default:"0" }} / {{ total_badges|default:"20" }}</h2>
+                    <p class="mb-0">شارة مكتسبة</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <ul class="nav nav-pills filter-tabs justify-content-center mb-4">
+        <li class="nav-item">
+            <a class="nav-link active" data-filter="all" href="#">
+                <i class="fas fa-th"></i> الكل
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-filter="bronze" href="#">
+                <i class="fas fa-medal badge-bronze"></i> برونزي
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-filter="silver" href="#">
+                <i class="fas fa-medal badge-silver"></i> فضي
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-filter="gold" href="#">
+                <i class="fas fa-medal badge-gold"></i> ذهبي
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-filter="platinum" href="#">
+                <i class="fas fa-medal badge-platinum"></i> بلاتيني
+            </a>
+        </li>
+    </ul>
+
+    <!-- Badges Grid -->
+    <div class="row g-4" id="badgesGrid">
+        <!-- Bronze Badges -->
+        <div class="col-md-6 col-lg-3 badge-item" data-type="bronze">
+            <div class="badge-card earned">
+                <div class="badge-icon">
+                    <i class="fas fa-user-plus badge-bronze"></i>
+                </div>
+                <h5>المبتدئ</h5>
+                <p class="text-muted small">انضم إلى المنصة</p>
+                <div class="mb-3">
+                    <span class="badge bg-warning text-dark">برونزي</span>
+                    <span class="badge bg-primary">10 نقاط</span>
+                </div>
+                <small class="text-success">
+                    <i class="fas fa-check-circle"></i> مكتسبة
+                </small>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3 badge-item" data-type="bronze">
+            <div class="badge-card earned">
+                <div class="badge-icon">
+                    <i class="fas fa-lightbulb badge-bronze"></i>
+                </div>
+                <h5>صاحب الفكرة الأولى</h5>
+                <p class="text-muted small">قدم أول فكرة</p>
+                <div class="mb-3">
+                    <span class="badge bg-warning text-dark">برونزي</span>
+                    <span class="badge bg-primary">50 نقاط</span>
+                </div>
+                <small class="text-success">
+                    <i class="fas fa-check-circle"></i> مكتسبة
+                </small>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3 badge-item" data-type="bronze">
+            <div class="badge-card">
+                <div class="badge-icon badge-locked">
+                    <i class="fas fa-comments badge-bronze"></i>
+                </div>
+                <h5>المشارك النشط</h5>
+                <p class="text-muted small">اكتب 10 تعليقات</p>
+                <div class="mb-3">
+                    <span class="badge bg-warning text-dark">برونزي</span>
+                    <span class="badge bg-primary">30 نقاط</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar bg-success" style="width: 70%">7/10</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Silver Badges -->
+        <div class="col-md-6 col-lg-3 badge-item" data-type="silver">
+            <div class="badge-card earned">
+                <div class="badge-icon">
+                    <i class="fas fa-brain badge-silver"></i>
+                </div>
+                <h5>المبتكر</h5>
+                <p class="text-muted small">قدم 5 أفكار مقبولة</p>
+                <div class="mb-3">
+                    <span class="badge bg-secondary">فضي</span>
+                    <span class="badge bg-primary">100 نقاط</span>
+                </div>
+                <small class="text-success">
+                    <i class="fas fa-check-circle"></i> مكتسبة
+                </small>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3 badge-item" data-type="silver">
+            <div class="badge-card">
+                <div class="badge-icon badge-locked">
+                    <i class="fas fa-users badge-silver"></i>
+                </div>
+                <h5>قائد الفريق</h5>
+                <p class="text-muted small">قد فريقاً في 3 مشاريع</p>
+                <div class="mb-3">
+                    <span class="badge bg-secondary">فضي</span>
+                    <span class="badge bg-primary">150 نقاط</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar bg-success" style="width: 33%">1/3</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3 badge-item" data-type="silver">
+            <div class="badge-card">
+                <div class="badge-icon badge-locked">
+                    <i class="fas fa-calendar-check badge-silver"></i>
+                </div>
+                <h5>الحاضر الدائم</h5>
+                <p class="text-muted small">احضر 10 فعاليات</p>
+                <div class="mb-3">
+                    <span class="badge bg-secondary">فضي</span>
+                    <span class="badge bg-primary">120 نقاط</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar bg-success" style="width: 50%">5/10</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Gold Badges -->
+        <div class="col-md-6 col-lg-3 badge-item" data-type="gold">
+            <div class="badge-card">
+                <div class="badge-icon badge-locked">
+                    <i class="fas fa-trophy badge-gold"></i>
+                </div>
+                <h5>البطل</h5>
+                <p class="text-muted small">احصل على المركز الأول</p>
+                <div class="mb-3">
+                    <span class="badge bg-warning">ذهبي</span>
+                    <span class="badge bg-primary">300 نقاط</span>
+                </div>
+                <small class="text-muted">
+                    <i class="fas fa-lock"></i> غير مكتسبة
+                </small>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3 badge-item" data-type="gold">
+            <div class="badge-card">
+                <div class="badge-icon badge-locked">
+                    <i class="fas fa-star badge-gold"></i>
+                </div>
+                <h5>نجم المنصة</h5>
+                <p class="text-muted small">اجمع 1000 نقطة</p>
+                <div class="mb-3">
+                    <span class="badge bg-warning">ذهبي</span>
+                    <span class="badge bg-primary">500 نقاط</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar bg-success" style="width: 45%">450/1000</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Platinum Badges -->
+        <div class="col-md-6 col-lg-3 badge-item" data-type="platinum">
+            <div class="badge-card">
+                <div class="badge-icon badge-locked">
+                    <i class="fas fa-crown badge-platinum"></i>
+                </div>
+                <h5>الأسطورة</h5>
+                <p class="text-muted small">اجمع جميع الشارات</p>
+                <div class="mb-3">
+                    <span class="badge bg-dark">بلاتيني</span>
+                    <span class="badge bg-primary">1000 نقاط</span>
+                </div>
+                <small class="text-muted">
+                    <i class="fas fa-lock"></i> غير مكتسبة
+                </small>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3 badge-item" data-type="platinum">
+            <div class="badge-card">
+                <div class="badge-icon badge-locked">
+                    <i class="fas fa-rocket badge-platinum"></i>
+                </div>
+                <h5>رائد الابتكار</h5>
+                <p class="text-muted small">نفذ 10 مشاريع ناجحة</p>
+                <div class="mb-3">
+                    <span class="badge bg-dark">بلاتيني</span>
+                    <span class="badge bg-primary">2000 نقاط</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar bg-success" style="width: 20%">2/10</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- My Badges Section (if viewing personal badges) -->
+    {% if my_badges %}
+    <div class="mt-5">
+        <h3 class="mb-4">
+            <i class="fas fa-history"></i> آخر الشارات المكتسبة
+        </h3>
+        <div class="row">
+            <div class="col-12">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-date">اليوم</div>
+                        <div class="timeline-content">
+                            <i class="fas fa-brain badge-silver"></i>
+                            <strong>المبتكر</strong> - قدمت 5 أفكار مقبولة
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-date">أمس</div>
+                        <div class="timeline-content">
+                            <i class="fas fa-lightbulb badge-bronze"></i>
+                            <strong>صاحب الفكرة الأولى</strong> - قدمت أول فكرة
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Filter badges by type
+    $('.filter-tabs .nav-link').click(function(e) {
+        e.preventDefault();
+
+        // Update active state
+        $('.filter-tabs .nav-link').removeClass('active');
+        $(this).addClass('active');
+
+        // Filter badges
+        const filter = $(this).data('filter');
+        if (filter === 'all') {
+            $('.badge-item').fadeIn();
+        } else {
+            $('.badge-item').fadeOut();
+            $(`.badge-item[data-type="${filter}"]`).fadeIn();
+        }
+    });
+});
+</script>
+{% endblock %}

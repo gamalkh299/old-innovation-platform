@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}لوحة التحكم الإدارية{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h1 class="mb-4">لوحة التحكم الإدارية</h1>
+
+    <!-- الإحصائيات الرئيسية -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5 class="card-title">إجمالي المستخدمين</h5>
+                    <h2>{{ total_users }}</h2>
+                    <i class="fas fa-users fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">إجمالي الأفكار</h5>
+                    <h2>{{ total_ideas }}</h2>
+                    <i class="fas fa-lightbulb fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h5 class="card-title">المشاريع النشطة</h5>
+                    <h2>{{ active_projects }}</h2>
+                    <i class="fas fa-project-diagram fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h5 class="card-title">الفعاليات القادمة</h5>
+                    <h2>{{ upcoming_events }}</h2>
+                    <i class="fas fa-calendar fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- الرسوم البيانية -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>حالة الأفكار</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="ideasChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>حالة المشاريع</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="projectsChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نشاط المنصة -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5>نشاط المنصة (آخر 7 أيام)</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="activityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- أفضل المساهمين -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>أفضل المساهمين</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>المستخدم</th>
+                                <th>عدد الأفكار</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for contributor in top_contributors %}
+                            <tr>
+                                <td>
+                                    {% if contributor.avatar %}
+                                        <img src="{{ contributor.avatar.url }}" width="30" height="30" class="rounded-circle me-2">
+                                    {% endif %}
+                                    {{ contributor.username }}
+                                </td>
+                                <td>{{ contributor.ideas_count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>الأفكار الأعلى تقييماً</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>الفكرة</th>
+                                <th>التقييم</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for idea in top_rated_ideas %}
+                            <tr>
+                                <td>{{ idea.title }}</td>
+                                <td>
+                                    <div class="progress">
+                                        <div class="progress-bar bg-success" style="width: {{ idea.ai_score }}%">
+                                            {{ idea.ai_score }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// رسم حالة الأفكار
+const ideasData = {{ ideas_by_status|safe }};
+const ideasChart = new Chart(document.getElementById('ideasChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ideasData.map(item => item.status),
+        datasets: [{
+            data: ideasData.map(item => item.count),
+            backgroundColor: [
+                '#FF6384',
+                '#36A2EB',
+                '#FFCE56',
+                '#4BC0C0',
+                '#9966FF'
+            ]
+        }]
+    }
+});
+
+// رسم حالة المشاريع
+const projectsData = {{ projects_by_status|safe }};
+const projectsChart = new Chart(document.getElementById('projectsChart'), {
+    type: 'pie',
+    data: {
+        labels: projectsData.map(item => item.status),
+        datasets: [{
+            data: projectsData.map(item => item.count),
+            backgroundColor: [
+                '#FF6384',
+                '#36A2EB',
+                '#FFCE56',
+                '#4BC0C0'
+            ]
+        }]
+    }
+});
+
+// رسم نشاط المنصة
+const activityData = {{ activity_data|safe }};
+const activityChart = new Chart(document.getElementById('activityChart'), {
+    type: 'line',
+    data: {
+        labels: activityData.map(item => item.date),
+        datasets: [
+            {
+                label: 'الأفكار',
+                data: activityData.map(item => item.ideas),
+                borderColor: '#FF6384',
+                fill: false
+            },
+            {
+                label: 'المنشورات',
+                data: activityData.map(item => item.posts),
+                borderColor: '#36A2EB',
+                fill: false
+            },
+            {
+                label: 'المستخدمون الجدد',
+                data: activityData.map(item => item.users),
+                borderColor: '#FFCE56',
+                fill: false
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

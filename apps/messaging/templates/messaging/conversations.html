@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}المحادثات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .conversation-list {
+        max-height: 600px;
+        overflow-y: auto;
+    }
+    .conversation-item {
+        padding: 15px;
+        border-bottom: 1px solid #e0e0e0;
+        transition: background 0.3s;
+        cursor: pointer;
+        text-decoration: none;
+        color: inherit;
+        display: block;
+    }
+    .conversation-item:hover {
+        background: #f8f9fa;
+    }
+    .conversation-item.unread {
+        background: #e8f4fd;
+        font-weight: bold;
+    }
+    .avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        margin-right: 15px;
+    }
+    .last-message {
+        color: #6c757d;
+        font-size: 14px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .unread-badge {
+        background: #dc3545;
+        color: white;
+        border-radius: 50%;
+        padding: 2px 8px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .time-stamp {
+        font-size: 12px;
+        color: #6c757d;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 50px;
+        color: #6c757d;
+    }
+    .search-bar {
+        padding: 15px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-comments"></i> المحادثات
+                        {% if total_unread > 0 %}
+                        <span class="badge bg-danger">{{ total_unread }} غير مقروءة</span>
+                        {% endif %}
+                    </h4>
+                    <div>
+                        <a href="{% url 'messaging:new_conversation' %}" class="btn btn-light btn-sm">
+                            <i class="fas fa-plus"></i> محادثة جديدة
+                        </a>
+                        <a href="{% url 'messaging:search' %}" class="btn btn-light btn-sm">
+                            <i class="fas fa-search"></i> بحث
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- شريط البحث السريع -->
+                <div class="search-bar">
+                    <input type="text" class="form-control" id="quick-search" 
+                           placeholder="ابحث في المحادثات..." autocomplete="off">
+                </div>
+                
+                <div class="card-body p-0">
+                    <div class="conversation-list">
+                        {% for conversation in page_obj %}
+                        {% if conversation.other_participant %}
+                        <a href="{% url 'messaging:conversation' conversation.other_participant.id %}" 
+                           class="conversation-item {% if conversation.unread_count > 0 %}unread{% endif %}">
+                            <div class="d-flex align-items-center">
+                                <!-- الصورة الشخصية -->
+                                <div class="flex-shrink-0">
+                                    {% if conversation.other_participant.profile.avatar %}
+                                    <img src="{{ conversation.other_participant.profile.avatar.url }}" 
+                                         alt="{{ conversation.other_participant.username }}" class="avatar">
+                                    {% else %}
+                                    <div class="avatar d-flex align-items-center justify-content-center bg-secondary text-white">
+                                        <i class="fas fa-user fa-2x"></i>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- معلومات المحادثة -->
+                                <div class="flex-grow-1 ms-3">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h6 class="mb-1">
+                                                {{ conversation.other_participant.get_full_name|default:conversation.other_participant.username }}
+                                            </h6>
+                                            {% if conversation.last_message %}
+                                            <p class="last-message mb-0">
+                                                {% if conversation.last_message.sender == request.user %}
+                                                    أنت: 
+                                                {% endif %}
+                                                {% if conversation.last_message.image %}
+                                                    <i class="fas fa-image"></i> صورة
+                                                {% else %}
+                                                    {{ conversation.last_message.content|truncatewords:10 }}
+                                                {% endif %}
+                                            </p>
+                                            {% else %}
+                                            <p class="last-message mb-0">لا توجد رسائل</p>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <div class="text-end">
+                                            {% if conversation.last_message %}
+                                            <small class="time-stamp">
+                                                {{ conversation.last_message.created_at|timesince }} مضى
+                                            </small>
+                                            {% endif %}
+                                            {% if conversation.unread_count > 0 %}
+                                            <div class="mt-1">
+                                                <span class="unread-badge">{{ conversation.unread_count }}</span>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                        {% endif %}
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-comments fa-4x mb-3"></i>
+                            <h5>لا توجد محادثات</h5>
+                            <p>ابدأ محادثة جديدة للتواصل مع الآخرين</p>
+                            <a href="{% url 'messaging:new_conversation' %}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> بدء محادثة
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- Pagination -->
+                    {% if page_obj.has_other_pages %}
+                    <div class="card-footer">
+                        <nav>
+                            <ul class="pagination justify-content-center mb-0">
+                                {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">السابق</a>
+                                </li>
+                                {% endif %}
+                                
+                                {% for num in page_obj.paginator.page_range %}
+                                <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                </li>
+                                {% endfor %}
+                                
+                                {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">التالي</a>
+                                </li>
+                                {% endif %}
+                            </ul>
+                        </nav>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// البحث السريع في المحادثات
+document.getElementById('quick-search').addEventListener('input', function(e) {
+    const searchTerm = e.target.value.toLowerCase();
+    const conversations = document.querySelectorAll('.conversation-item');
+    
+    conversations.forEach(conv => {
+        const text = conv.textContent.toLowerCase();
+        if (text.includes(searchTerm)) {
+            conv.style.display = 'block';
+        } else {
+            conv.style.display = 'none';
+        }
+    });
+});
+
+// تحديث عدد الرسائل غير المقروءة كل 30 ثانية
+setInterval(function() {
+    fetch("{% url 'messaging:unread_count' %}")
+        .then(response => response.json())
+        .then(data => {
+            // تحديث شارة العدد في الnavbar إذا وجدت
+            const badge = document.querySelector('.navbar .badge');
+            if (badge && data.count > 0) {
+                badge.textContent = data.count;
+            }
+        });
+}, 30000);
+</script>
+{% endblock %}

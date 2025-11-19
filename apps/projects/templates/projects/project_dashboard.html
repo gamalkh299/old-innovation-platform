@@ -1,0 +1,567 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}لوحة تحكم المشروع - منصة الابتكار المؤسسي{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem 0;
+        border-radius: 0 0 20px 20px;
+        margin-bottom: 2rem;
+    }
+    .metric-card {
+        border-radius: 15px;
+        border: none;
+        transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .metric-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .metric-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+    .task-priority-badge {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-right: 5px;
+    }
+    .team-performance-item {
+        display: flex;
+        align-items: center;
+        padding: 0.75rem;
+        border-radius: 10px;
+        margin-bottom: 0.5rem;
+        background: #f8f9fa;
+    }
+    .activity-feed-item {
+        border-left: 3px solid #e9ecef;
+        padding-left: 20px;
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+    .activity-feed-item::before {
+        content: '';
+        position: absolute;
+        left: -6px;
+        top: 5px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: white;
+        border: 3px solid #667eea;
+    }
+    .risk-item {
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 0.5rem;
+    }
+    .risk-high {
+        background: #fee;
+        border-left: 4px solid #dc3545;
+    }
+    .risk-medium {
+        background: #fff8e1;
+        border-left: 4px solid #ffc107;
+    }
+    .risk-low {
+        background: #e8f5e9;
+        border-left: 4px solid #28a745;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Dashboard Header -->
+<div class="dashboard-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb bg-transparent p-0 mb-2">
+                        <li class="breadcrumb-item"><a href="{% url 'projects:list' %}" class="text-white-50">المشاريع</a></li>
+                        <li class="breadcrumb-item"><a href="{% url 'projects:detail' 1 %}" class="text-white-50">منصة التعلم الذكي</a></li>
+                        <li class="breadcrumb-item active text-white" aria-current="page">لوحة التحكم</li>
+                    </ol>
+                </nav>
+                <h1 class="display-6 fw-bold mb-2">لوحة تحكم المشروع</h1>
+                <p class="mb-0">منصة التعلم الذكي - تحليلات ومؤشرات الأداء</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <button class="btn btn-light" onclick="window.print()">
+                    <i class="fas fa-print"></i> طباعة التقرير
+                </button>
+                <button class="btn btn-light ms-2">
+                    <i class="fas fa-download"></i> تصدير PDF
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Key Metrics -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card metric-card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="metric-icon bg-primary bg-opacity-10 text-primary me-3">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1">التقدم الكلي</h6>
+                            <h3 class="mb-0">65%</h3>
+                            <small class="text-success"><i class="fas fa-arrow-up"></i> +5% هذا الأسبوع</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card metric-card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="metric-icon bg-success bg-opacity-10 text-success me-3">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1">المهام المكتملة</h6>
+                            <h3 class="mb-0">12/18</h3>
+                            <small class="text-muted">66.7% مكتملة</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card metric-card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="metric-icon bg-warning bg-opacity-10 text-warning me-3">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1">الوقت المتبقي</h6>
+                            <h3 class="mb-0">45 يوم</h3>
+                            <small class="text-muted">من 180 يوم</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card metric-card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="metric-icon bg-danger bg-opacity-10 text-danger me-3">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="text-muted mb-1">المخاطر</h6>
+                            <h3 class="mb-0">3</h3>
+                            <small class="text-danger">1 عالية، 2 متوسطة</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mb-4">
+        <!-- Progress Chart -->
+        <div class="col-md-8 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-area text-primary"></i> تقدم المشروع عبر الزمن</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="progressChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Task Distribution -->
+        <div class="col-md-4 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie text-primary"></i> توزيع المهام</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="taskChart" height="200"></canvas>
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><span class="task-priority-badge bg-success"></span> مكتملة</span>
+                            <strong>12</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><span class="task-priority-badge bg-warning"></span> قيد التنفيذ</span>
+                            <strong>4</strong>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span><span class="task-priority-badge bg-secondary"></span> معلقة</span>
+                            <strong>2</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Team Performance & Budget -->
+    <div class="row mb-4">
+        <!-- Team Performance -->
+        <div class="col-md-6 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-users text-primary"></i> أداء الفريق</h5>
+                </div>
+                <div class="card-body">
+                    <div class="team-performance-item">
+                        <img src="https://ui-avatars.com/api/?name=أحمد&background=0d6efd&color=fff&size=40"
+                             class="rounded-circle me-3" alt="أحمد">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-0">أحمد محمد</h6>
+                            <small class="text-muted">5 مهام مكتملة</small>
+                        </div>
+                        <div class="text-end">
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-success" style="width: 100%"></div>
+                            </div>
+                            <small class="text-muted">100%</small>
+                        </div>
+                    </div>
+                    <div class="team-performance-item">
+                        <img src="https://ui-avatars.com/api/?name=فاطمة&background=6f42c1&color=fff&size=40"
+                             class="rounded-circle me-3" alt="فاطمة">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-0">فاطمة علي</h6>
+                            <small class="text-muted">3 مهام مكتملة</small>
+                        </div>
+                        <div class="text-end">
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: 75%"></div>
+                            </div>
+                            <small class="text-muted">75%</small>
+                        </div>
+                    </div>
+                    <div class="team-performance-item">
+                        <img src="https://ui-avatars.com/api/?name=محمد&background=20c997&color=fff&size=40"
+                             class="rounded-circle me-3" alt="محمد">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-0">محمد سالم</h6>
+                            <small class="text-muted">4 مهام مكتملة</small>
+                        </div>
+                        <div class="text-end">
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-warning" style="width: 80%"></div>
+                            </div>
+                            <small class="text-muted">80%</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Budget Overview -->
+        <div class="col-md-6 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-money-bill-wave text-primary"></i> نظرة على الميزانية</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>الميزانية الكلية</span>
+                            <strong>75,000 ر.س</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>المصروف</span>
+                            <strong class="text-danger">48,000 ر.س</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>المتبقي</span>
+                            <strong class="text-success">27,000 ر.س</strong>
+                        </div>
+                    </div>
+                    <div class="progress mb-2" style="height: 25px;">
+                        <div class="progress-bar bg-danger" style="width: 64%">
+                            64% مستخدم
+                        </div>
+                    </div>
+                    <canvas id="budgetChart" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Risks and Milestones -->
+    <div class="row mb-4">
+        <!-- Risk Assessment -->
+        <div class="col-md-6 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle text-warning"></i> تقييم المخاطر</h5>
+                    <button class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-plus"></i> إضافة
+                    </button>
+                </div>
+                <div class="card-body">
+                    <div class="risk-item risk-high">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">تأخر في تسليم API</h6>
+                                <p class="small mb-0">قد يؤثر على الجدول الزمني العام للمشروع</p>
+                            </div>
+                            <span class="badge bg-danger">عالي</span>
+                        </div>
+                    </div>
+                    <div class="risk-item risk-medium">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">نقص في الموارد البشرية</h6>
+                                <p class="small mb-0">قد نحتاج لمطور إضافي</p>
+                            </div>
+                            <span class="badge bg-warning">متوسط</span>
+                        </div>
+                    </div>
+                    <div class="risk-item risk-medium">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">تغييرات في المتطلبات</h6>
+                                <p class="small mb-0">العميل قد يطلب ميزات إضافية</p>
+                            </div>
+                            <span class="badge bg-warning">متوسط</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Milestones -->
+        <div class="col-md-6 mb-3">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-flag-checkered text-primary"></i> المعالم الرئيسية</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        <div class="activity-feed-item">
+                            <h6 class="mb-1">إطلاق النسخة التجريبية <span class="badge bg-success float-end">مكتمل</span></h6>
+                            <small class="text-muted">15 فبراير 2024</small>
+                        </div>
+                        <div class="activity-feed-item">
+                            <h6 class="mb-1">اكتمال تطوير API <span class="badge bg-warning float-end">قيد التنفيذ</span></h6>
+                            <small class="text-muted">1 مارس 2024</small>
+                        </div>
+                        <div class="activity-feed-item">
+                            <h6 class="mb-1">اختبار المستخدمين <span class="badge bg-secondary float-end">قادم</span></h6>
+                            <small class="text-muted">15 مارس 2024</small>
+                        </div>
+                        <div class="activity-feed-item">
+                            <h6 class="mb-1">الإطلاق الرسمي <span class="badge bg-secondary float-end">قادم</span></h6>
+                            <small class="text-muted">1 أبريل 2024</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-history text-primary"></i> النشاط الأخير</h5>
+                    <select class="form-select form-select-sm" style="width: auto;">
+                        <option>آخر 7 أيام</option>
+                        <option>آخر 30 يوم</option>
+                        <option>الكل</option>
+                    </select>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>التاريخ</th>
+                                    <th>المستخدم</th>
+                                    <th>النشاط</th>
+                                    <th>النوع</th>
+                                    <th>التفاصيل</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><small>2024-02-28 10:30</small></td>
+                                    <td>
+                                        <img src="https://ui-avatars.com/api/?name=أحمد&background=0d6efd&color=fff&size=24"
+                                             class="rounded-circle me-2" alt="أحمد">
+                                        أحمد محمد
+                                    </td>
+                                    <td>أكمل مهمة</td>
+                                    <td><span class="badge bg-success">مهمة</span></td>
+                                    <td>تطوير صفحة تسجيل الدخول</td>
+                                </tr>
+                                <tr>
+                                    <td><small>2024-02-28 09:15</small></td>
+                                    <td>
+                                        <img src="https://ui-avatars.com/api/?name=فاطمة&background=6f42c1&color=fff&size=24"
+                                             class="rounded-circle me-2" alt="فاطمة">
+                                        فاطمة علي
+                                    </td>
+                                    <td>رفع ملف</td>
+                                    <td><span class="badge bg-info">ملف</span></td>
+                                    <td>تصميم_الواجهة_v2.fig</td>
+                                </tr>
+                                <tr>
+                                    <td><small>2024-02-27 16:45</small></td>
+                                    <td>
+                                        <img src="https://ui-avatars.com/api/?name=عبدالله&background=ffc107&color=fff&size=24"
+                                             class="rounded-circle me-2" alt="عبدالله">
+                                        عبدالله الأحمد
+                                    </td>
+                                    <td>أضاف تعليق</td>
+                                    <td><span class="badge bg-secondary">تعليق</span></td>
+                                    <td>مراجعة التصاميم الجديدة</td>
+                                </tr>
+                                <tr>
+                                    <td><small>2024-02-27 14:20</small></td>
+                                    <td>
+                                        <img src="https://ui-avatars.com/api/?name=محمد&background=20c997&color=fff&size=24"
+                                             class="rounded-circle me-2" alt="محمد">
+                                        محمد سالم
+                                    </td>
+                                    <td>بدأ مهمة</td>
+                                    <td><span class="badge bg-warning">مهمة</span></td>
+                                    <td>كتابة وثائق API</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Progress Chart
+    const progressCtx = document.getElementById('progressChart').getContext('2d');
+    new Chart(progressCtx, {
+        type: 'line',
+        data: {
+            labels: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو'],
+            datasets: [{
+                label: 'التقدم الفعلي',
+                data: [0, 15, 35, 45, 55, 65],
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                tension: 0.4
+            }, {
+                label: 'التقدم المخطط',
+                data: [0, 20, 40, 60, 80, 100],
+                borderColor: '#28a745',
+                backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                borderDash: [5, 5],
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                    ticks: {
+                        callback: function(value) {
+                            return value + '%';
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    // Task Distribution Chart
+    const taskCtx = document.getElementById('taskChart').getContext('2d');
+    new Chart(taskCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['مكتملة', 'قيد التنفيذ', 'معلقة'],
+            datasets: [{
+                data: [12, 4, 2],
+                backgroundColor: ['#28a745', '#ffc107', '#6c757d']
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            }
+        }
+    });
+
+    // Budget Chart
+    const budgetCtx = document.getElementById('budgetChart').getContext('2d');
+    new Chart(budgetCtx, {
+        type: 'bar',
+        data: {
+            labels: ['التطوير', 'التصميم', 'الاختبار', 'التسويق', 'أخرى'],
+            datasets: [{
+                label: 'المصروفات',
+                data: [20000, 12000, 8000, 5000, 3000],
+                backgroundColor: '#667eea'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            return value.toLocaleString() + ' ر.س';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

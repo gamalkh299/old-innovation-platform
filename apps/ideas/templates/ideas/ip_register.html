@@ -1,0 +1,433 @@
+<!-- ip_register.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تسجيل ملكية فكرية - {{ idea.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="col-md-6 mx-auto">
+        <h2 class="mb-4"><i class="fas fa-certificate"></i> تسجيل الملكية الفكرية</h2>
+
+        <div class="alert alert-warning">
+            <strong>ملاحظة:</strong> تسجيل الملكية الفكرية يحمي فكرتك قانونياً
+        </div>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="mb-3">
+                <label class="form-label">نوع التسجيل</label>
+                {{ form.registration_type }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">رقم التسجيل</label>
+                {{ form.registration_number }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">تاريخ التسجيل</label>
+                {{ form.registration_date }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">المستندات</label>
+                {{ form.documents }}
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">ملاحظات</label>
+                {{ form.notes }}
+            </div>
+
+            <button type="submit" class="btn btn-warning w-100">
+                <i class="fas fa-save"></i> تسجيل الملكية الفكرية
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+<!-- ============================================= -->
+<!-- category_list.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}فئات الأفكار{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-th-large"></i> فئات الأفكار</h2>
+
+    <div class="row">
+        {% for category in categories %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-body text-center">
+                    <div style="font-size: 3rem; color: {{ category.color }};">
+                        <i class="{{ category.icon }}"></i>
+                    </div>
+                    <h4 class="card-title">{{ category.name }}</h4>
+                    <p class="card-text">{{ category.description|default:"" }}</p>
+                    <div class="mb-3">
+                        <span class="badge bg-primary">{{ category.idea_count }} فكرة</span>
+                        {% if category.avg_score %}
+                        <span class="badge bg-success">متوسط التقييم: {{ category.avg_score|floatformat:0 }}%</span>
+                        {% endif %}
+                    </div>
+                    <a href="{% url 'ideas:category_ideas' category.id %}" class="btn btn-outline-primary">
+                        عرض الأفكار
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                لا توجد فئات متاحة حالياً
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+<!-- ============================================= -->
+<!-- category_ideas.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}أفكار {{ category.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="mb-4">
+        <h2>
+            <i class="{{ category.icon }}" style="color: {{ category.color }};"></i>
+            {{ category.name }}
+        </h2>
+        <p class="text-muted">{{ category.description|default:"" }}</p>
+        <div>
+            <span class="badge bg-primary">{{ total_ideas }} فكرة</span>
+        </div>
+    </div>
+
+    <div class="row">
+        {% for idea in page_obj %}
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <a href="{% url 'ideas:detail' idea.id %}">{{ idea.title }}</a>
+                    </h5>
+                    <p class="card-text">{{ idea.description|truncatewords:20 }}</p>
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">{{ idea.submitter.username }}</small>
+                        <small class="text-muted">{{ idea.created_at|timesince }} مضى</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">لا توجد أفكار في هذه الفئة</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav>
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">السابق</a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">التالي</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+<!-- ============================================= -->
+<!-- my_ideas.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}أفكاري{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-user-circle"></i> أفكاري</h2>
+
+    <!-- إحصائيات -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="btn-group" role="group">
+                <a href="?status=" class="btn btn-outline-primary {% if not current_status %}active{% endif %}">
+                    الكل ({{ stats.total }})
+                </a>
+                <a href="?status=draft" class="btn btn-outline-secondary {% if current_status == 'draft' %}active{% endif %}">
+                    مسودة ({{ stats.draft }})
+                </a>
+                <a href="?status=submitted" class="btn btn-outline-info {% if current_status == 'submitted' %}active{% endif %}">
+                    مقدمة ({{ stats.submitted }})
+                </a>
+                <a href="?status=approved" class="btn btn-outline-success {% if current_status == 'approved' %}active{% endif %}">
+                    معتمدة ({{ stats.approved }})
+                </a>
+                <a href="?status=rejected" class="btn btn-outline-danger {% if current_status == 'rejected' %}active{% endif %}">
+                    مرفوضة ({{ stats.rejected }})
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- قائمة الأفكار -->
+    <div class="row">
+        {% for idea in page_obj %}
+        <div class="col-12 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h5>
+                                <a href="{% url 'ideas:detail' idea.id %}">{{ idea.title }}</a>
+                            </h5>
+                            <p class="text-muted">{{ idea.description|truncatewords:30 }}</p>
+                            <div>
+                                <span class="badge bg-{{ idea.status|default:'secondary' }}">
+                                    {{ idea.get_status_display }}
+                                </span>
+                                {% if idea.category %}
+                                <span class="badge bg-info">{{ idea.category.name }}</span>
+                                {% endif %}
+                                {% if idea.ai_score %}
+                                <span class="badge bg-success">AI: {{ idea.ai_score|floatformat:0 }}%</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <small class="text-muted d-block">{{ idea.created_at|date:"j F Y" }}</small>
+                            <div class="mt-2">
+                                <a href="{% url 'ideas:edit' idea.id %}" class="btn btn-sm btn-warning">
+                                    <i class="fas fa-edit"></i> تعديل
+                                </a>
+                                <a href="{% url 'ideas:detail' idea.id %}" class="btn btn-sm btn-primary">
+                                    <i class="fas fa-eye"></i> عرض
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                لا توجد أفكار
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+<!-- ============================================= -->
+<!-- trending.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}الأفكار الرائجة{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-fire"></i> الأفكار الرائجة</h2>
+
+    <!-- الأفكار الرائجة هذا الأسبوع -->
+    <div class="mb-5">
+        <h4>🔥 الأكثر تفاعلاً هذا الأسبوع</h4>
+        <div class="row">
+            {% for idea in trending %}
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title }}</a></h5>
+                        <p>{{ idea.description|truncatewords:15 }}</p>
+                        <div>
+                            <span class="badge bg-success">👍 {{ idea.vote_score }}</span>
+                            <span class="badge bg-info">💬 {{ idea.comment_count }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- أفضل الأفكار على الإطلاق -->
+    <div class="mb-5">
+        <h4>⭐ أفضل الأفكار على الإطلاق</h4>
+        <div class="row">
+            {% for idea in top_ideas %}
+            <div class="col-md-4 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h6><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title|truncatechars:50 }}</a></h6>
+                        <span class="badge bg-warning">⭐ {{ idea.vote_score }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- الأكثر نقاشاً -->
+    <div>
+        <h4>💬 الأكثر نقاشاً</h4>
+        <div class="row">
+            {% for idea in most_discussed %}
+            <div class="col-md-4 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h6><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title|truncatechars:50 }}</a></h6>
+                        <span class="badge bg-primary">💬 {{ idea.comment_count }} تعليق</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+<!-- ============================================= -->
+<!-- search.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}البحث في الأفكار{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-search"></i> البحث في الأفكار</h2>
+
+    <!-- نموذج البحث -->
+    <form method="get" class="mb-4">
+        <div class="input-group">
+            <input type="text" name="q" class="form-control form-control-lg"
+                   placeholder="ابحث عن أفكار..." value="{{ query }}">
+            <button class="btn btn-primary" type="submit">
+                <i class="fas fa-search"></i> بحث
+            </button>
+        </div>
+    </form>
+
+    {% if query %}
+    <div class="alert alert-info">
+        نتائج البحث عن: <strong>{{ query }}</strong> ({{ result_count }} نتيجة)
+    </div>
+    {% endif %}
+
+    <!-- النتائج -->
+    <div class="row">
+        {% for idea in page_obj %}
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title }}</a></h5>
+                    <p>{{ idea.description|truncatewords:20 }}</p>
+                    <small class="text-muted">{{ idea.submitter.username }} - {{ idea.created_at|timesince }} مضى</small>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        {% if query %}
+        <div class="col-12">
+            <div class="alert alert-warning">لا توجد نتائج للبحث</div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- بحوث شائعة -->
+    {% if popular_searches %}
+    <div class="mt-4">
+        <h5>بحوث شائعة:</h5>
+        <div>
+            {% for tag in popular_searches %}
+            <a href="?q={{ tag.name }}" class="badge bg-secondary me-2">{{ tag.name }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+<!-- ============================================= -->
+<!-- ai_suggestions.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}اقتراحات الذكاء الاصطناعي{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-robot"></i> اقتراحات الذكاء الاصطناعي</h2>
+
+    <div class="alert alert-info">
+        <strong>اهتماماتك:</strong>
+        {% for interest in user_interests %}
+        <span class="badge bg-primary">{{ interest }}</span>
+        {% endfor %}
+    </div>
+
+    <!-- الاقتراحات -->
+    <h4>💡 أفكار مقترحة لك</h4>
+    <div class="row mb-4">
+        {% for suggestion in suggestions %}
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5>{{ suggestion.title }}</h5>
+                    <p>{{ suggestion.description }}</p>
+                    <div>
+                        <span class="badge bg-info">{{ suggestion.category }}</span>
+                        <span class="badge bg-success">ثقة: {{ suggestion.confidence }}%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- أفكار مشابهة -->
+    <h4>🔗 أفكار مشابهة لأفكارك</h4>
+    <div class="row">
+        {% for idea in similar_ideas %}
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title }}</a></h6>
+                    <small>بواسطة {{ idea.submitter.username }}</small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

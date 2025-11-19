@@ -1,0 +1,694 @@
+<!-- group_detail.html - تفاصيل المجموعة -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ group.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .group-header {
+        position: relative;
+        height: 300px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 10px;
+        overflow: hidden;
+        margin-bottom: 30px;
+    }
+    .group-header img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .group-header-overlay {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+        color: white;
+        padding: 30px;
+    }
+    .member-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 2px solid white;
+        margin-right: -10px;
+    }
+    .post-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .post-author {
+        display: flex;
+        align-items: center;
+        margin-bottom: 15px;
+    }
+    .post-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-top: 15px;
+        border-top: 1px solid #e0e0e0;
+    }
+    .like-btn {
+        background: none;
+        border: none;
+        color: #6c757d;
+        cursor: pointer;
+        transition: all 0.3s;
+        padding: 8px 12px;
+        border-radius: 20px;
+    }
+    .like-btn:hover {
+        color: #007bff;
+        background: rgba(0, 123, 255, 0.1);
+    }
+    .like-btn.liked {
+        color: #e74c3c;
+        animation: likeAnimation 0.3s ease;
+    }
+    .like-btn.liked i {
+        color: #e74c3c;
+    }
+    .like-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+    @keyframes likeAnimation {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.3); }
+        100% { transform: scale(1); }
+    }
+    .post-actions button {
+        margin-right: 10px;
+        transition: all 0.3s;
+    }
+    .post-actions button:hover:not(:disabled) {
+        transform: translateY(-2px);
+    }
+    .comment-section {
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid #e0e0e0;
+    }
+    .comment-item {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 10px;
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+    .comment-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #007bff;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+    }
+    .comment-content {
+        flex: 1;
+    }
+    .comment-author {
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 3px;
+    }
+    .comment-text {
+        font-size: 14px;
+        margin-bottom: 3px;
+    }
+    .comment-time {
+        font-size: 12px;
+        color: #6c757d;
+    }
+    .sidebar-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .post-form {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Group Header -->
+    <div class="group-header">
+        {% if group.cover_image %}
+        <img src="{{ group.cover_image.url }}" alt="{{ group.name }}">
+        {% endif %}
+        <div class="group-header-overlay">
+            <div class="row align-items-end">
+                <div class="col-md-8">
+                    <h1 class="mb-2">{{ group.name }}</h1>
+                    <p class="mb-3">{{ group.description }}</p>
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-light text-dark me-2">
+                            {% if group.privacy == 'public' %}
+                            <i class="fas fa-globe"></i> مجموعة عامة
+                            {% else %}
+                            <i class="fas fa-lock"></i> مجموعة خاصة
+                            {% endif %}
+                        </span>
+                        <span class="text-white">
+                            <i class="fas fa-users"></i> {{ total_members }} عضو
+                            • <i class="fas fa-edit"></i> {{ posts.paginator.count }} منشور
+                        </span>
+                    </div>
+                </div>
+                <div class="col-md-4 text-end">
+                    {% if user.is_authenticated %}
+                        {% if is_member %}
+                            {% if not is_creator %}
+                            <button class="btn btn-danger" onclick="leaveGroup({{ group.id }})">
+                                <i class="fas fa-sign-out-alt"></i> مغادرة
+                            </button>
+                            {% endif %}
+                            {% if is_admin %}
+                            <a href="{% url 'groups:settings' group.id %}" class="btn btn-light">
+                                <i class="fas fa-cog"></i> الإعدادات
+                            </a>
+                            {% endif %}
+                        {% else %}
+                        <button class="btn btn-primary" onclick="joinGroup({{ group.id }})">
+                            <i class="fas fa-plus"></i> انضمام للمجموعة
+                        </button>
+                        {% endif %}
+                    {% else %}
+                    <a href="{% url 'account_login' %}" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> سجل دخول للانضمام
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-md-8">
+            <!-- Post Form -->
+            {% if is_member %}
+            <div class="post-form">
+                <form id="post-form" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        {{ post_form.content }}
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <label for="{{ post_form.image.id_for_label }}" class="btn btn-outline-secondary btn-sm">
+                                <i class="fas fa-image"></i> صورة
+                            </label>
+                            {{ post_form.image }}
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> نشر
+                        </button>
+                    </div>
+                </form>
+            </div>
+            {% endif %}
+
+            <!-- Posts -->
+            <div id="posts-container">
+                {% for post in posts %}
+                <div class="post-card" data-post-id="{{ post.id }}">
+                    <div class="post-author">
+                        <i class="fas fa-user-circle fa-2x text-muted me-3"></i>
+                        <div>
+                            <h6 class="mb-0">{{ post.author.get_full_name|default:post.author.username }}</h6>
+                            <small class="text-muted">{{ post.created_at|timesince }} مضى</small>
+                        </div>
+                        {% if post.author == user or is_admin %}
+                        <div class="ms-auto">
+                            <button class="btn btn-sm btn-outline-danger" onclick="deletePost({{ post.id }})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    {% if post.image %}
+                    <img src="{{ post.image.url }}" class="img-fluid rounded mb-3" alt="صورة المنشور">
+                    {% endif %}
+
+                    <p>{{ post.content|linebreaks }}</p>
+
+                    <div class="post-actions">
+                        {% if user.is_authenticated %}
+                        <button class="like-btn {% if post.user_liked %}liked{% endif %}"
+                                onclick="toggleLike({{ post.id }}, this)"
+                                {% if not is_member %}disabled title="يجب أن تكون عضواً للتفاعل"{% endif %}>
+                            <i class="fas fa-heart"></i>
+                            <span class="like-count">{{ post.likes.count }}</span>
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary"
+                                onclick="{% if is_member %}toggleComments({{ post.id }}){% else %}alert('يجب أن تكون عضواً للتعليق'){% endif %}"
+                                {% if not is_member %}disabled{% endif %}>
+                            <i class="fas fa-comment"></i>
+                            <span class="comment-count">{{ post.comments.count|default:0 }}</span> تعليق
+                        </button>
+                        <button class="btn btn-sm btn-outline-secondary"
+                                onclick="sharePost({{ post.id }})">
+                            <i class="fas fa-share"></i> مشاركة
+                        </button>
+                        {% else %}
+                        <a href="{% url 'account_login' %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-sign-in-alt"></i> سجل للتفاعل
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <!-- Comments Section -->
+                    <div class="comment-section d-none" id="comments-{{ post.id }}">
+                        <div class="comments-list" id="comments-list-{{ post.id }}">
+                            <!-- Comments will be loaded here -->
+                        </div>
+                        {% if is_member %}
+                        <div class="add-comment mt-3">
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="comment-input-{{ post.id }}"
+                                       placeholder="اكتب تعليقاً..." onkeypress="if(event.key==='Enter') submitQuickComment({{ post.id }})">
+                                <button class="btn btn-primary" onclick="submitQuickComment({{ post.id }})">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <div class="alert alert-info text-center">
+                    <h5>لا توجد منشورات بعد</h5>
+                    {% if is_member %}
+                    <p>كن أول من ينشر في هذه المجموعة!</p>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if posts.has_other_pages %}
+            <nav>
+                <ul class="pagination justify-content-center">
+                    {% if posts.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ posts.previous_page_number }}">السابق</a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in posts.paginator.page_range %}
+                    <li class="page-item {% if posts.number == num %}active{% endif %}">
+                        <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                    </li>
+                    {% endfor %}
+
+                    {% if posts.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ posts.next_page_number }}">التالي</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-md-4">
+            <!-- About -->
+            <div class="sidebar-card">
+                <h5><i class="fas fa-info-circle"></i> عن المجموعة</h5>
+                <p class="text-muted">{{ group.description }}</p>
+                <hr>
+                <small class="text-muted">
+                    <i class="fas fa-user"></i> أنشأها {{ group.creator.username }}<br>
+                    <i class="fas fa-calendar"></i> {{ group.created_at|date:"j F Y" }}
+                </small>
+            </div>
+
+            <!-- Members -->
+            <div class="sidebar-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0"><i class="fas fa-users"></i> الأعضاء</h5>
+                    <a href="{% url 'groups:members' group.id %}" class="btn btn-sm btn-outline-primary">
+                        عرض الكل
+                    </a>
+                </div>
+                <div class="d-flex flex-wrap">
+                    {% for member in members_sample %}
+                    <div title="{{ member.username }}" style="position: relative;">
+                        <i class="fas fa-user-circle fa-2x text-muted member-avatar"></i>
+                    </div>
+                    {% endfor %}
+                    {% if total_members > 8 %}
+                    <div class="d-flex align-items-center ms-2">
+                        <span class="text-muted">+{{ total_members|add:"-8" }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Admins -->
+            {% if group.admins.exists %}
+            <div class="sidebar-card">
+                <h5><i class="fas fa-user-shield"></i> المدراء</h5>
+                {% for admin in group.admins.all %}
+                <div class="d-flex align-items-center mb-2">
+                    <i class="fas fa-user-circle text-muted me-2"></i>
+                    <span>{{ admin.get_full_name|default:admin.username }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// نشر منشور
+document.getElementById('post-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    fetch("{% url 'groups:post_create' group.id %}", {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.error || 'حدث خطأ');
+        }
+    });
+});
+
+// الانضمام للمجموعة
+function joinGroup(groupId) {
+    fetch(`/groups/${groupId}/join/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        }
+    });
+}
+
+// مغادرة المجموعة
+function leaveGroup(groupId) {
+    if (confirm('هل أنت متأكد من مغادرة المجموعة؟')) {
+        fetch(`/groups/${groupId}/leave/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                window.location.href = "{% url 'groups:list' %}";
+            }
+        });
+    }
+}
+
+// حذف منشور
+function deletePost(postId) {
+    if (confirm('هل أنت متأكد من حذف هذا المنشور؟')) {
+        fetch(`/groups/post/${postId}/delete/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.querySelector(`[data-post-id="${postId}"]`).remove();
+            }
+        });
+    }
+}
+
+// تبديل الإعجاب
+function toggleLike(postId, button) {
+    // Disable button during request
+    button.disabled = true;
+
+    fetch(`/groups/post/${postId}/like/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Toggle liked class
+            if (data.liked) {
+                button.classList.add('liked');
+            } else {
+                button.classList.remove('liked');
+            }
+
+            // Update likes count
+            const likeCount = button.querySelector('.like-count');
+            if (likeCount) {
+                likeCount.textContent = data.likes_count;
+            }
+
+            // Animate the heart
+            button.style.transform = 'scale(1.2)';
+            setTimeout(() => {
+                button.style.transform = 'scale(1)';
+            }, 200);
+        } else {
+            alert(data.error || 'حدث خطأ');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('حدث خطأ في الاتصال');
+    })
+    .finally(() => {
+        button.disabled = false;
+    });
+}
+
+// Toggle comments section
+function toggleComments(postId) {
+    const commentsSection = document.getElementById(`comments-${postId}`);
+
+    if (commentsSection.classList.contains('d-none')) {
+        // Show comments
+        commentsSection.classList.remove('d-none');
+        loadComments(postId);
+    } else {
+        // Hide comments
+        commentsSection.classList.add('d-none');
+    }
+}
+
+// Load comments
+function loadComments(postId) {
+    const commentsList = document.getElementById(`comments-list-${postId}`);
+    commentsList.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> جاري تحميل التعليقات...</div>';
+
+    fetch(`/groups/post/${postId}/comments/`)
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            if (data.comments.length > 0) {
+                let html = '';
+                data.comments.forEach(comment => {
+                    html += `
+                        <div class="comment-item">
+                            <div class="comment-avatar">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div class="comment-content">
+                                <div class="comment-author">${comment.author}</div>
+                                <div class="comment-text">${comment.content}</div>
+                                <div class="comment-time">${comment.created_at}</div>
+                            </div>
+                            ${comment.can_delete ? `
+                                <button class="btn btn-sm btn-link text-danger" onclick="deleteComment(${comment.id}, ${postId})">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    `;
+                });
+                commentsList.innerHTML = html;
+            } else {
+                commentsList.innerHTML = '<p class="text-muted text-center">لا توجد تعليقات بعد. كن أول من يعلق!</p>';
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error loading comments:', error);
+        commentsList.innerHTML = '<p class="text-danger text-center">حدث خطأ في تحميل التعليقات</p>';
+    });
+}
+
+// Submit quick comment
+function submitQuickComment(postId) {
+    const input = document.getElementById(`comment-input-${postId}`);
+    const content = input.value.trim();
+
+    if (!content) {
+        return;
+    }
+
+    // Disable input during submission
+    input.disabled = true;
+
+    fetch(`/groups/post/${postId}/comment/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        body: `content=${encodeURIComponent(content)}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Clear input
+            input.value = '';
+            // Reload comments
+            loadComments(postId);
+            // Update comment count
+            updateCommentCount(postId, 1);
+            // Show notification
+            showNotification('تم إضافة التعليق بنجاح!', 'success');
+        } else {
+            alert(data.error || 'حدث خطأ');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('حدث خطأ في إضافة التعليق');
+    })
+    .finally(() => {
+        input.disabled = false;
+    });
+}
+
+// Delete comment
+function deleteComment(commentId, postId) {
+    if (!confirm('هل أنت متأكد من حذف هذا التعليق؟')) {
+        return;
+    }
+
+    fetch(`/groups/comment/${commentId}/delete/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Reload comments
+            loadComments(postId);
+            // Update comment count
+            updateCommentCount(postId, -1);
+            showNotification('تم حذف التعليق', 'info');
+        } else {
+            alert(data.error || 'حدث خطأ');
+        }
+    });
+}
+
+// Update comment count
+function updateCommentCount(postId, change) {
+    const countElement = document.querySelector(`[data-post-id="${postId}"] .comment-count`);
+    if (countElement) {
+        const currentCount = parseInt(countElement.textContent) || 0;
+        countElement.textContent = Math.max(0, currentCount + change);
+    }
+}
+
+// مشاركة المنشور
+function sharePost(postId) {
+    fetch(`/groups/post/${postId}/share/`, {
+        method: 'GET',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Copy to clipboard
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(data.share_url).then(() => {
+                    showNotification('تم نسخ رابط المشاركة!', 'success');
+                });
+            } else {
+                // Fallback for older browsers
+                const input = document.createElement('input');
+                input.value = data.share_url;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                showNotification('تم نسخ رابط المشاركة!', 'success');
+            }
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+    });
+}
+
+// Helper function to show notifications
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    notification.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(notification);
+
+    // Auto remove after 3 seconds
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}

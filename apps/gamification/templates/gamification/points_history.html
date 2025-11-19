@@ -1,0 +1,534 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}سجل النقاط - منصة الابتكار المؤسسي{% endblock %}
+
+{% block extra_css %}
+<style>
+    .points-header {
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        border-radius: 20px;
+        padding: 40px;
+        color: white;
+        margin-bottom: 30px;
+    }
+    .balance-card {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+    .balance-amount {
+        font-size: 3rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .transaction-item {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+        border-right: 4px solid transparent;
+    }
+    .transaction-item:hover {
+        transform: translateX(5px);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .transaction-item.credit {
+        border-right-color: #28a745;
+    }
+    .transaction-item.debit {
+        border-right-color: #dc3545;
+    }
+    .transaction-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+    }
+    .icon-credit {
+        background: #d4edda;
+        color: #155724;
+    }
+    .icon-debit {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    .points-change {
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+    .points-credit {
+        color: #28a745;
+    }
+    .points-debit {
+        color: #dc3545;
+    }
+    .chart-container {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+    .filter-pills .nav-link {
+        border-radius: 25px;
+        padding: 8px 20px;
+        margin: 0 5px;
+        color: #666;
+        transition: all 0.3s;
+    }
+    .filter-pills .nav-link.active {
+        background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        color: white;
+    }
+    .stats-box {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+    }
+    .date-divider {
+        background: #f8f9fa;
+        padding: 10px 20px;
+        border-radius: 10px;
+        margin: 20px 0 10px;
+        font-weight: 600;
+        color: #666;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="points-header">
+        <h1 class="display-4 mb-3">
+            <i class="fas fa-history"></i> سجل النقاط
+        </h1>
+        <p class="lead mb-0">تتبع جميع حركات النقاط والمكافآت</p>
+    </div>
+
+    <!-- Current Balance -->
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="balance-card text-center">
+                <h5 class="text-muted mb-3">رصيدك الحالي</h5>
+                <div class="balance-amount">450</div>
+                <p class="text-muted mb-0">نقطة</p>
+                <div class="mt-4">
+                    <div class="row text-center">
+                        <div class="col-6">
+                            <div class="stats-box">
+                                <i class="fas fa-arrow-up text-success"></i>
+                                <h6 class="mb-0 mt-1">+320</h6>
+                                <small>هذا الشهر</small>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="stats-box">
+                                <i class="fas fa-arrow-down text-danger"></i>
+                                <h6 class="mb-0 mt-1">-50</h6>
+                                <small>مستخدمة</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <!-- Points Chart -->
+            <div class="chart-container">
+                <h5 class="mb-3">
+                    <i class="fas fa-chart-line"></i> تطور النقاط
+                </h5>
+                <canvas id="pointsChart" height="100"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Options -->
+    <ul class="nav nav-pills filter-pills justify-content-center mb-4">
+        <li class="nav-item">
+            <a class="nav-link active" data-filter="all" href="#">
+                <i class="fas fa-list"></i> الكل
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-filter="earned" href="#">
+                <i class="fas fa-plus-circle"></i> المكتسبة
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-filter="spent" href="#">
+                <i class="fas fa-minus-circle"></i> المستخدمة
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-filter="bonus" href="#">
+                <i class="fas fa-gift"></i> المكافآت
+            </a>
+        </li>
+    </ul>
+
+    <!-- Transactions List -->
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Today -->
+            <div class="date-divider">
+                <i class="fas fa-calendar-day"></i> اليوم
+            </div>
+
+            <div class="transaction-item credit" data-type="earned">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <div class="transaction-icon icon-credit">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h6 class="mb-1">حضور فعالية</h6>
+                        <small class="text-muted">ورشة عمل: الابتكار في العصر الرقمي</small>
+                        <br>
+                        <small class="text-muted">أمس في 3:00 م</small>
+                    </div>
+                    <div class="col-auto">
+                        <span class="points-change points-credit">+30</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="transaction-item debit" data-type="spent">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <div class="transaction-icon icon-debit">
+                            <i class="fas fa-minus"></i>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h6 class="mb-1">استبدال نقاط</h6>
+                        <small class="text-muted">قسيمة خصم 20% على التدريب</small>
+                        <br>
+                        <small class="text-muted">أمس في 5:30 م</small>
+                    </div>
+                    <div class="col-auto">
+                        <span class="points-change points-debit">-50</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- This Week -->
+            <div class="date-divider">
+                <i class="fas fa-calendar-week"></i> هذا الأسبوع
+            </div>
+
+            <div class="transaction-item credit" data-type="earned">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <div class="transaction-icon icon-credit">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h6 class="mb-1">إكمال مشروع</h6>
+                        <small class="text-muted">مشروع: تحسين تجربة المستخدم</small>
+                        <br>
+                        <small class="text-muted">منذ 3 أيام</small>
+                    </div>
+                    <div class="col-auto">
+                        <span class="points-change points-credit">+100</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="transaction-item credit" data-type="earned">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <div class="transaction-icon icon-credit">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h6 class="mb-1">إنشاء منشور</h6>
+                        <small class="text-muted">في مجموعة: الابتكار التقني</small>
+                        <br>
+                        <small class="text-muted">منذ 5 أيام</small>
+                    </div>
+                    <div class="col-auto">
+                        <span class="points-change points-credit">+20</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="transaction-item credit" data-type="bonus">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <div class="transaction-icon icon-credit">
+                            <i class="fas fa-gift"></i>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h6 class="mb-1">مكافأة يومية</h6>
+                        <small class="text-muted">تسجيل دخول لمدة 7 أيام متتالية</small>
+                        <br>
+                        <small class="text-muted">منذ أسبوع</small>
+                    </div>
+                    <div class="col-auto">
+                        <span class="points-change points-credit">+10</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Load More -->
+            <div class="text-center mt-4">
+                <button class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-down"></i> عرض المزيد
+                </button>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Points Summary -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-chart-pie"></i> ملخص النقاط
+                    </h5>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>المكتسبة الكلية:</span>
+                            <strong class="text-success">+500</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>المستخدمة:</span>
+                            <strong class="text-danger">-50</strong>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <span>الرصيد الحالي:</span>
+                            <strong class="text-primary">450</strong>
+                        </div>
+                    </div>
+                    <canvas id="pointsDistribution" height="200"></canvas>
+                </div>
+            </div>
+
+            <!-- Ways to Earn -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-coins"></i> طرق كسب النقاط
+                    </h5>
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-lightbulb text-success"></i>
+                            <span>تقديم فكرة:</span>
+                            <strong>+50</strong>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-project-diagram text-info"></i>
+                            <span>إكمال مشروع:</span>
+                            <strong>+100</strong>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-calendar text-warning"></i>
+                            <span>حضور فعالية:</span>
+                            <strong>+30</strong>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-edit text-primary"></i>
+                            <span>كتابة منشور:</span>
+                            <strong>+20</strong>
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-comment text-secondary"></i>
+                            <span>التعليق:</span>
+                            <strong>+10</strong>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Redeem Options -->
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-gift"></i> استبدال النقاط
+                    </h5>
+                    <div class="d-grid gap-2">
+                        <button class="btn btn-outline-success">
+                            <i class="fas fa-ticket-alt"></i> قسائم خصم
+                        </button>
+                        <button class="btn btn-outline-info">
+                            <i class="fas fa-graduation-cap"></i> دورات تدريبية
+                        </button>
+                        <button class="btn btn-outline-warning">
+                            <i class="fas fa-coffee"></i> مكافآت مادية
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+$(document).ready(function() {
+    // Filter transactions
+    $('.filter-pills .nav-link').click(function(e) {
+        e.preventDefault();
+        $('.filter-pills .nav-link').removeClass('active');
+        $(this).addClass('active');
+
+        const filter = $(this).data('filter');
+        if (filter === 'all') {
+            $('.transaction-item').fadeIn();
+        } else {
+            $('.transaction-item').fadeOut();
+            $(`.transaction-item[data-type="${filter}"]`).fadeIn();
+        }
+    });
+
+    // Points Chart
+    const ctx = document.getElementById('pointsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+            datasets: [{
+                label: 'النقاط',
+                data: [280, 310, 310, 340, 390, 440, 450],
+                borderColor: '#43e97b',
+                backgroundColor: 'rgba(67, 233, 123, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+
+    // Points Distribution Chart
+    const ctx2 = document.getElementById('pointsDistribution').getContext('2d');
+    new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+            labels: ['أفكار', 'مشاريع', 'فعاليات', 'منشورات', 'تعليقات', 'مكافآت'],
+            datasets: [{
+                data: [150, 100, 90, 60, 50, 50],
+                backgroundColor: [
+                    '#28a745',
+                    '#ffc107',
+                    '#17a2b8',
+                    '#007bff',
+                    '#6610f2',
+                    '#e83e8c'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 10,
+                        font: {
+                            size: 11
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}d">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <div class="transaction-icon icon-credit">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h6 class="mb-1">تقديم فكرة جديدة</h6>
+                        <small class="text-muted">فكرة: تطوير نظام إدارة الموارد</small>
+                        <br>
+                        <small class="text-muted">منذ ساعتين</small>
+                    </div>
+                    <div class="col-auto">
+                        <span class="points-change points-credit">+50</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="transaction-item credit" data-type="earned">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <div class="transaction-icon icon-credit">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h6 class="mb-1">كتابة تعليق</h6>
+                        <small class="text-muted">على فكرة: الذكاء الاصطناعي في خدمة العملاء</small>
+                        <br>
+                        <small class="text-muted">منذ 4 ساعات</small>
+                    </div>
+                    <div class="col-auto">
+                        <span class="points-change points-credit">+10</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Yesterday -->
+            <div class="date-divider">
+                <i class="fas fa-calendar"></i> أمس
+            </div>
+
+            <div class="transaction-item credit" data-type="bonus">
+                <div class="row align-items-center">
+                    <div class="col-auto">
+                        <div class="transaction-icon icon-credit">
+                            <i class="fas fa-gift"></i>
+                        </div>
+                    </div>
+                    <div class="col">
+                        <h6 class="mb-1">مكافأة شارة</h6>
+                        <small class="text-muted">حصلت على شارة "المبتكر" الفضية</small>
+                        <br>
+                        <small class="text-muted">أمس في 10:00 ص</small>
+                    </div>
+                    <div class="col-auto">
+                        <span class="points-change points-credit">+100</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="transaction-item credit" data-type="earne

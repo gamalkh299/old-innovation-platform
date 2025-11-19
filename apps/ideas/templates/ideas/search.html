@@ -1,0 +1,61 @@
+<!-- search.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}البحث في الأفكار{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-search"></i> البحث في الأفكار</h2>
+
+    <!-- نموذج البحث -->
+    <form method="get" class="mb-4">
+        <div class="input-group">
+            <input type="text" name="q" class="form-control form-control-lg"
+                   placeholder="ابحث عن أفكار..." value="{{ query }}">
+            <button class="btn btn-primary" type="submit">
+                <i class="fas fa-search"></i> بحث
+            </button>
+        </div>
+    </form>
+
+    {% if query %}
+    <div class="alert alert-info">
+        نتائج البحث عن: <strong>{{ query }}</strong> ({{ result_count }} نتيجة)
+    </div>
+    {% endif %}
+
+    <!-- النتائج -->
+    <div class="row">
+        {% for idea in page_obj %}
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title }}</a></h5>
+                    <p>{{ idea.description|truncatewords:20 }}</p>
+                    <small class="text-muted">{{ idea.submitter.username }} - {{ idea.created_at|timesince }} مضى</small>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        {% if query %}
+        <div class="col-12">
+            <div class="alert alert-warning">لا توجد نتائج للبحث</div>
+        </div>
+        {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- بحوث شائعة -->
+    {% if popular_searches %}
+    <div class="mt-4">
+        <h5>بحوث شائعة:</h5>
+        <div>
+            {% for tag in popular_searches %}
+            <a href="?q={{ tag.name }}" class="badge bg-secondary me-2">{{ tag.name }}</a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

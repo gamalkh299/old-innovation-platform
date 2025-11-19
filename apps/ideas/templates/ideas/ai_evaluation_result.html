@@ -1,0 +1,405 @@
+<!-- templates/ideas/ai_evaluation_result.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}نتائج التقييم - {{ idea.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 60px 0;
+        margin-bottom: 40px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .result-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 50%;
+        height: 200%;
+        background: rgba(255,255,255,0.1);
+        transform: rotate(45deg);
+    }
+
+    .score-circle {
+        width: 200px;
+        height: 200px;
+        margin: 0 auto;
+        position: relative;
+        background: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    .score-number {
+        font-size: 3.5rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .score-label {
+        position: absolute;
+        bottom: -30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: white;
+        padding: 5px 20px;
+        border-radius: 20px;
+        font-weight: 600;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    .score-excellent { color: #27ae60; }
+    .score-good { color: #f39c12; }
+    .score-average { color: #e67e22; }
+    .score-poor { color: #e74c3c; }
+
+    .criteria-card {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 30px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+    }
+
+    .criteria-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .progress-custom {
+        height: 30px;
+        border-radius: 15px;
+        background: #f0f0f0;
+        overflow: hidden;
+        margin-bottom: 10px;
+    }
+
+    .progress-bar-custom {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        transition: width 1s ease;
+    }
+
+    .subcriteria-item {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        border-left: 4px solid #3498db;
+    }
+
+    .subcriteria-score {
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+
+    .recommendation-card {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        padding: 25px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+    }
+
+    .summary-card {
+        background: white;
+        border: 2px solid #667eea;
+        padding: 25px;
+        border-radius: 15px;
+        margin-bottom: 20px;
+    }
+
+    .action-buttons {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        margin-top: 30px;
+    }
+
+    .badge-manual {
+        background: #f39c12;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 0.8rem;
+    }
+
+    .badge-ai {
+        background: #3498db;
+        color: white;
+        padding: 3px 10px;
+        border-radius: 10px;
+        font-size: 0.8rem;
+    }
+
+    .evaluation-meta {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-header">
+    <div class="container text-center">
+        <h1 class="mb-4">
+            <i class="fas fa-chart-line"></i> نتائج التقييم بالذكاء الاصطناعي
+        </h1>
+        <h3 class="mb-4">{{ idea.title }}</h3>
+
+        <div class="score-circle">
+            <div>
+                <div class="score-number">{{ evaluation.total_score|floatformat:1 }}</div>
+                <small>من 100</small>
+            </div>
+            <span class="score-label
+                {% if evaluation.total_score >= 80 %}score-excellent{% elif evaluation.total_score >= 60 %}score-good{% elif evaluation.total_score >= 40 %}score-average{% else %}score-poor{% endif %}">
+                {{ evaluation.get_score_category }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- معلومات التقييم -->
+    <div class="evaluation-meta">
+        <div class="row">
+            <div class="col-md-3">
+                <small class="text-muted">المقيّم:</small>
+                <strong>{{ evaluation.evaluator.get_full_name|default:evaluation.evaluator.username }}</strong>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">التاريخ:</small>
+                <strong>{{ evaluation.created_at|date:"j F Y - g:i A" }}</strong>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">النموذج المستخدم:</small>
+                <strong>{{ evaluation.model_used|upper }}</strong>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">وقت التقييم:</small>
+                <strong>{{ evaluation.evaluation_time|floatformat:1 }} ثانية</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- الملخص التنفيذي -->
+    {% if evaluation.executive_summary %}
+    <div class="summary-card">
+        <h5 class="mb-3">
+            <i class="fas fa-file-alt"></i> الملخص التنفيذي
+        </h5>
+        <p>{{ evaluation.executive_summary|linebreaks }}</p>
+    </div>
+    {% endif %}
+
+    <!-- تفاصيل المعايير -->
+    <div class="row">
+        <!-- الأثر المتوقع -->
+        <div class="col-lg-4 mb-4">
+            <div class="criteria-card">
+                <h5 class="criteria-title text-primary">
+                    <i class="fas fa-chart-line"></i> الأثر المتوقع
+                    <span class="float-end">{{ results.impact.weight }}%</span>
+                </h5>
+
+                <div class="progress-custom">
+                    <div class="progress-bar-custom bg-primary"
+                         style="width: {{ results.impact.score }}%">
+                        {{ results.impact.score|floatformat:1 }}%
+                    </div>
+                </div>
+
+                {% if results.impact.subcriteria %}
+                <div class="mt-3">
+                    {% for criterion in results.impact.subcriteria %}
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>{{ criterion.description }}</small>
+                            {% if criterion.manual %}
+                            <span class="badge-manual">يدوي</span>
+                            {% else %}
+                            <span class="badge-ai">AI</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="subcriteria-score">{{ criterion.score|floatformat:1 }}%</span>
+                            <small class="text-muted">وزن: {{ criterion.weight }}%</small>
+                        </div>
+                        {% if criterion.details %}
+                        <small class="text-muted d-block mt-2">{{ criterion.details }}</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if results.impact.feedback %}
+                <div class="alert alert-info mt-3">
+                    <small>{{ results.impact.feedback }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- القابلية والنطاق -->
+        <div class="col-lg-4 mb-4">
+            <div class="criteria-card">
+                <h5 class="criteria-title text-success">
+                    <i class="fas fa-cogs"></i> القابلية والنطاق
+                    <span class="float-end">{{ results.feasibility.weight }}%</span>
+                </h5>
+
+                <div class="progress-custom">
+                    <div class="progress-bar-custom bg-success"
+                         style="width: {{ results.feasibility.score }}%">
+                        {{ results.feasibility.score|floatformat:1 }}%
+                    </div>
+                </div>
+
+                {% if results.feasibility.subcriteria %}
+                <div class="mt-3">
+                    {% for criterion in results.feasibility.subcriteria %}
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>{{ criterion.description }}</small>
+                            {% if criterion.manual %}
+                            <span class="badge-manual">يدوي</span>
+                            {% else %}
+                            <span class="badge-ai">AI</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="subcriteria-score">{{ criterion.score|floatformat:1 }}%</span>
+                            <small class="text-muted">وزن: {{ criterion.weight }}%</small>
+                        </div>
+                        {% if criterion.details %}
+                        <small class="text-muted d-block mt-2">{{ criterion.details }}</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if results.feasibility.feedback %}
+                <div class="alert alert-success mt-3">
+                    <small>{{ results.feasibility.feedback }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- الابتكار -->
+        <div class="col-lg-4 mb-4">
+            <div class="criteria-card">
+                <h5 class="criteria-title text-warning">
+                    <i class="fas fa-lightbulb"></i> الابتكار
+                    <span class="float-end">{{ results.innovation.weight }}%</span>
+                </h5>
+
+                <div class="progress-custom">
+                    <div class="progress-bar-custom bg-warning"
+                         style="width: {{ results.innovation.score }}%">
+                        {{ results.innovation.score|floatformat:1 }}%
+                    </div>
+                </div>
+
+                {% if results.innovation.subcriteria %}
+                <div class="mt-3">
+                    {% for criterion in results.innovation.subcriteria %}
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>{{ criterion.description }}</small>
+                            {% if criterion.manual %}
+                            <span class="badge-manual">يدوي</span>
+                            {% else %}
+                            <span class="badge-ai">AI</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="subcriteria-score">{{ criterion.score|floatformat:1 }}%</span>
+                            <small class="text-muted">وزن: {{ criterion.weight }}%</small>
+                        </div>
+                        {% if criterion.details %}
+                        <small class="text-muted d-block mt-2">{{ criterion.details }}</small>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if results.innovation.feedback %}
+                <div class="alert alert-warning mt-3">
+                    <small>{{ results.innovation.feedback }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- التوصيات -->
+    {% if evaluation.recommendations %}
+    <div class="recommendation-card">
+        <h5 class="mb-3">
+            <i class="fas fa-tasks"></i> التوصيات
+        </h5>
+        <div>{{ evaluation.recommendations|linebreaks }}</div>
+    </div>
+    {% endif %}
+
+    <!-- أزرار الإجراءات -->
+    <div class="action-buttons text-center">
+        <a href="{% url 'ideas:detail' idea.id %}" class="btn btn-primary btn-lg me-2">
+            <i class="fas fa-arrow-right"></i> العودة للفكرة
+        </a>
+        <a href="{% url 'ideas:ai_evaluation_form' idea.id %}" class="btn btn-success btn-lg me-2">
+            <i class="fas fa-redo"></i> تقييم جديد
+        </a>
+        <a href="{% url 'ideas:ai_evaluation_history' idea.id %}" class="btn btn-info btn-lg me-2">
+            <i class="fas fa-history"></i> سجل التقييمات
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary btn-lg">
+            <i class="fas fa-print"></i> طباعة
+        </button>
+    </div>
+</div>
+
+<!-- رسم بياني للنتائج -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<canvas id="resultsChart" style="display: none;"></canvas>
+
+<script>
+// رسم بياني للنتائج
+document.addEventListener('DOMContentLoaded', function() {
+    // تأثير الأرقام المتحركة
+    const scoreElements = document.querySelectorAll('.progress-bar-custom');
+    scoreElements.forEach(element => {
+        const width = element.style.width;
+        element.style.width = '0%';
+        setTimeout(() => {
+            element.style.width = width;
+        }, 100);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,572 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ project.name }} - المشاريع{% endblock %}
+
+{% block extra_css %}
+<style>
+    .project-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 3rem 0;
+        border-radius: 0 0 20px 20px;
+        margin-bottom: 2rem;
+    }
+    .stat-card {
+        border-radius: 15px;
+        transition: transform 0.3s;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .task-item {
+        border-left: 3px solid transparent;
+        transition: all 0.3s;
+    }
+    .task-item.priority-critical {
+        border-left-color: #dc3545;
+    }
+    .task-item.priority-high {
+        border-left-color: #fd7e14;
+    }
+    .task-item.priority-medium {
+        border-left-color: #ffc107;
+    }
+    .task-item.priority-low {
+        border-left-color: #28a745;
+    }
+    .task-item:hover {
+        background-color: #f8f9fa;
+    }
+    .team-member-card {
+        border-radius: 10px;
+        transition: all 0.3s;
+    }
+    .team-member-card:hover {
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .activity-timeline {
+        position: relative;
+        padding-left: 30px;
+    }
+    .activity-timeline::before {
+        content: '';
+        position: absolute;
+        left: 9px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #e9ecef;
+    }
+    .activity-item {
+        position: relative;
+        margin-bottom: 20px;
+    }
+    .activity-item::before {
+        content: '';
+        position: absolute;
+        left: -21px;
+        top: 5px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #0d6efd;
+        border: 2px solid white;
+    }
+    .file-item {
+        padding: 0.75rem;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+        transition: all 0.3s;
+    }
+    .file-item:hover {
+        background: #f8f9fa;
+        border-color: #0d6efd;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Project Header -->
+<div class="project-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb bg-transparent p-0 mb-2">
+                        <li class="breadcrumb-item"><a href="{% url 'projects:list' %}" class="text-white-50">المشاريع</a></li>
+                        <li class="breadcrumb-item active text-white" aria-current="page">{{ project.name }}</li>
+                    </ol>
+                </nav>
+                <h1 class="display-5 fw-bold mb-3">{{ project.name }}</h1>
+                <p class="lead mb-3">{{ project.description }}</p>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="badge
+                        {% if project.status == 'planning' %}bg-info
+                        {% elif project.status == 'in_progress' %}bg-warning
+                        {% elif project.status == 'completed' %}bg-success
+                        {% elif project.status == 'on_hold' %}bg-secondary
+                        {% else %}bg-danger{% endif %} px-3 py-2">
+                        {{ project.get_status_display }}
+                    </span>
+                    <span><i class="far fa-calendar"></i> بدأ في: {{ project.start_date|date:"j F Y" }}</span>
+                    <span><i class="far fa-clock"></i> الموعد النهائي: {{ project.end_date|date:"j F Y" }}</span>
+                    {% if project.idea %}
+                    <span><i class="fas fa-lightbulb"></i> مرتبط بفكرة: {{ project.idea.title }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                {% if user.is_authenticated and user == project.project_manager or user.is_staff %}
+                <div class="btn-group" role="group">
+                    <a href="{% url 'projects:edit' project.id %}" class="btn btn-light">
+                        <i class="fas fa-edit"></i> تعديل
+                    </a>
+                    <a href="{% url 'projects:dashboard' project.id %}" class="btn btn-light">
+                        <i class="fas fa-chart-line"></i> لوحة التحكم
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">التقدم</h6>
+                            <h3 class="mb-0">{{ project.progress }}%</h3>
+                        </div>
+                        <div class="text-primary">
+                            <i class="fas fa-chart-pie fa-2x"></i>
+                        </div>
+                    </div>
+                    <div class="progress mt-3" style="height: 5px;">
+                        <div class="progress-bar
+                            {% if project.progress >= 80 %}bg-success
+                            {% elif project.progress >= 50 %}bg-warning
+                            {% else %}bg-danger{% endif %}"
+                            style="width: {{ project.progress }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">المهام</h6>
+                            <h3 class="mb-0">{{ stats.completed_tasks }} / {{ stats.total_tasks }}</h3>
+                        </div>
+                        <div class="text-success">
+                            <i class="fas fa-tasks fa-2x"></i>
+                        </div>
+                    </div>
+                    <small class="text-muted">{{ stats.pending_tasks }} معلقة، {{ stats.in_progress_tasks }} قيد التنفيذ</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">الميزانية</h6>
+                            <h3 class="mb-0">
+                                {% if project.budget %}
+                                    {{ project.budget|floatformat:0 }} <small>ر.س</small>
+                                {% else %}
+                                    غير محدد
+                                {% endif %}
+                            </h3>
+                        </div>
+                        <div class="text-warning">
+                            <i class="fas fa-money-bill-wave fa-2x"></i>
+                        </div>
+                    </div>
+                    {% if project.budget %}
+                    <small class="text-muted">المستخدم: {{ stats.budget_spent|floatformat:0 }} ر.س</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card stat-card border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">الوقت المتبقي</h6>
+                            <h3 class="mb-0">
+                                {% if stats.days_remaining > 0 %}
+                                    {{ stats.days_remaining }} <small>يوم</small>
+                                {% elif stats.days_remaining == 0 %}
+                                    اليوم
+                                {% else %}
+                                    متأخر
+                                {% endif %}
+                            </h3>
+                        </div>
+                        <div class="text-info">
+                            <i class="fas fa-clock fa-2x"></i>
+                        </div>
+                    </div>
+                    <small class="text-muted">حتى {{ project.end_date|date:"j F Y" }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-md-8">
+            <!-- About Section -->
+            {% if project.description %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle text-primary"></i> عن المشروع</h5>
+                </div>
+                <div class="card-body">
+                    <p>{{ project.description|linebreaks }}</p>
+
+                    {% if project.idea %}
+                    <div class="alert alert-light border-start border-primary border-4">
+                        <h6 class="alert-heading"><i class="fas fa-lightbulb text-primary"></i> الفكرة الأصلية</h6>
+                        <p class="mb-0">{{ project.idea.description|truncatewords:30 }}</p>
+                        <hr>
+                        <a href="{% url 'ideas:detail' project.idea.id %}" class="btn btn-sm btn-outline-primary">
+                            عرض تفاصيل الفكرة
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Tasks Section -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-tasks text-primary"></i> المهام الحالية</h5>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'projects:task_create' project.id %}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-plus"></i> إضافة مهمة
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for task in tasks %}
+                        <div class="list-group-item task-item priority-{{ task.priority }}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h6 class="mb-1">{{ task.title }}</h6>
+                                    <p class="text-muted small mb-2">{{ task.description|truncatewords:15 }}</p>
+                                    <div>
+                                        <span class="badge
+                                            {% if task.priority == 'critical' %}bg-danger
+                                            {% elif task.priority == 'high' %}bg-orange
+                                            {% elif task.priority == 'medium' %}bg-warning
+                                            {% else %}bg-success{% endif %}">
+                                            {{ task.get_priority_display }}
+                                        </span>
+                                        <span class="badge
+                                            {% if task.status == 'completed' %}bg-success
+                                            {% elif task.status == 'in_progress' %}bg-primary
+                                            {% elif task.status == 'cancelled' %}bg-danger
+                                            {% else %}bg-secondary{% endif %}">
+                                            {{ task.get_status_display }}
+                                        </span>
+                                        <small class="text-muted ms-2">
+                                            <i class="far fa-clock"></i>
+                                            استحقاق: {{ task.due_date|date:"j F" }}
+                                        </small>
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    {% for assignee in task.assigned_to.all|slice:":2" %}
+                                    <img src="https://ui-avatars.com/api/?name={{ assignee.get_full_name|default:assignee.username }}&background=random&color=fff&size=32"
+                                         class="rounded-circle" alt="{{ assignee.get_full_name|default:assignee.username }}"
+                                         title="{{ assignee.get_full_name|default:assignee.username }}">
+                                    {% empty %}
+                                    <span class="text-muted small">غير مسندة</span>
+                                    {% endfor %}
+                                    {% if task.assigned_to.count > 2 %}
+                                    <span class="badge bg-secondary">+{{ task.assigned_to.count|add:"-2" }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="list-group-item text-center text-muted py-4">
+                            <i class="fas fa-tasks fa-3x mb-3"></i>
+                            <p>لا توجد مهام حالياً</p>
+                            {% if user.is_authenticated %}
+                            <a href="{% url 'projects:task_create' project.id %}" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> إضافة أول مهمة
+                            </a>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% if tasks %}
+                <div class="card-footer bg-white text-center">
+                    <a href="{% url 'projects:tasks_list' project.id %}" class="text-primary">
+                        عرض جميع المهام ({{ stats.total_tasks }}) <i class="fas fa-arrow-left"></i>
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Recent Activity -->
+            {% if recent_activities %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-history text-primary"></i> النشاط الأخير</h5>
+                </div>
+                <div class="card-body">
+                    <div class="activity-timeline">
+                        {% for activity in recent_activities %}
+                        <div class="activity-item">
+                            <div class="d-flex">
+                                <img src="https://ui-avatars.com/api/?name={{ activity.user.get_full_name|default:activity.user.username }}&background=random&color=fff&size=32"
+                                     class="rounded-circle me-3" alt="{{ activity.user.get_full_name|default:activity.user.username }}">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">
+                                        {{ activity.user.get_full_name|default:activity.user.username }}
+                                        <small class="text-muted">{{ activity.timestamp|timesince }} مضى</small>
+                                    </h6>
+                                    <p class="text-muted small mb-0">{{ activity.description }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-md-4">
+            <!-- Project Manager -->
+            {% if project.project_manager %}
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-user-tie text-primary"></i> مدير المشروع</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <img src="https://ui-avatars.com/api/?name={{ project.project_manager.get_full_name|default:project.project_manager.username }}&background=ffc107&color=fff&size=64"
+                             class="rounded-circle me-3" alt="{{ project.project_manager.get_full_name|default:project.project_manager.username }}">
+                        <div>
+                            <h6 class="mb-0">{{ project.project_manager.get_full_name|default:project.project_manager.username }}</h6>
+                            <small class="text-muted">{{ project.project_manager.email }}</small>
+                            {% if user.is_authenticated %}
+                            <div class="mt-1">
+                                <a href="{% url 'accounts:profile' project.project_manager.username %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-user"></i> الملف الشخصي
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Team Members -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-users text-primary"></i> أعضاء الفريق</h5>
+                    {% if user.is_authenticated and user == project.project_manager %}
+                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addMemberModal">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    <div class="list-group list-group-flush">
+                        {% for member in team_members %}
+                        <div class="list-group-item">
+                            <div class="d-flex align-items-center">
+                                <img src="https://ui-avatars.com/api/?name={{ member.get_full_name|default:member.username }}&background=random&color=fff&size=40"
+                                     class="rounded-circle me-3" alt="{{ member.get_full_name|default:member.username }}">
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-0">{{ member.get_full_name|default:member.username }}</h6>
+                                    <small class="text-muted">{{ member.email }}</small>
+                                </div>
+                                {% if user == project.project_manager %}
+                                <button class="btn btn-sm btn-outline-danger"
+                                        onclick="removeMember({{ member.id }})">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="list-group-item text-center text-muted py-3">
+                            <i class="fas fa-users fa-2x mb-2"></i>
+                            <p class="mb-0">لا يوجد أعضاء في الفريق</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% if team_members %}
+                <div class="card-footer bg-white text-center">
+                    <small class="text-muted">إجمالي الأعضاء: {{ team_members.count }}</small>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Files & Documents -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-folder text-primary"></i> الملفات والمستندات</h5>
+                </div>
+                <div class="card-body">
+                    {% for task in project.tasks.all %}
+                        {% if task.attachments %}
+                        <div class="file-item">
+                            <div class="d-flex align-items-center">
+                                <i class="far fa-file fa-lg me-3 text-secondary"></i>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-0 small">{{ task.attachments.name|slice:"10:" }}</h6>
+                                    <small class="text-muted">من مهمة: {{ task.title|truncatewords:3 }}</small>
+                                </div>
+                                <a href="{{ task.attachments.url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                    <i class="fas fa-download"></i>
+                                </a>
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% empty %}
+                        <p class="text-muted text-center mb-0">
+                            <i class="fas fa-folder-open fa-2x mb-2"></i><br>
+                            لا توجد ملفات مرفقة
+                        </p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Project Info -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-info text-primary"></i> معلومات المشروع</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-5 text-muted">تاريخ الإنشاء:</dt>
+                        <dd class="col-7">{{ project.created_at|date:"j F Y" }}</dd>
+
+                        <dt class="col-5 text-muted">آخر تحديث:</dt>
+                        <dd class="col-7">{{ project.updated_at|timesince }} مضى</dd>
+
+                        {% if project.actual_end_date %}
+                        <dt class="col-5 text-muted">تاريخ الإنتهاء:</dt>
+                        <dd class="col-7">{{ project.actual_end_date|date:"j F Y" }}</dd>
+                        {% endif %}
+
+                        <dt class="col-5 text-muted">معرف المشروع:</dt>
+                        <dd class="col-7">#{{ project.id }}</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Member Modal -->
+{% if user.is_authenticated and user == project.project_manager %}
+<div class="modal fade" id="addMemberModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">إضافة عضو للفريق</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addMemberForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">اختر العضو</label>
+                        <select class="form-select" name="user_id" required>
+                            <option value="">-- اختر --</option>
+                            {% for user in users %}
+                                {% if user not in team_members %}
+                                <option value="{{ user.id }}">
+                                    {{ user.get_full_name|default:user.username }}
+                                </option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-primary" onclick="addMember()">إضافة</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if user.is_authenticated %}
+function addMember() {
+    const form = document.getElementById('addMemberForm');
+    const formData = new FormData(form);
+
+    fetch("{% url 'projects:add_member' project.id %}", {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message || 'حدث خطأ');
+        }
+    });
+}
+
+function removeMember(userId) {
+    if (!confirm('هل أنت متأكد من إزالة هذا العضو؟')) return;
+
+    const formData = new FormData();
+    formData.append('user_id', userId);
+    formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+    fetch("{% url 'projects:remove_member' project.id %}", {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message || 'حدث خطأ');
+        }
+    });
+}
+{% endif %}
+</script>
+{% endblock %}

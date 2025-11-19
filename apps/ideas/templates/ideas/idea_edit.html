@@ -1,0 +1,363 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تعديل: {{ idea.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    .section-title {
+        color: #007bff;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #007bff;
+    }
+    .help-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    .required-field::after {
+        content: ' *';
+        color: red;
+    }
+    .current-file {
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 5px;
+        margin-bottom: 10px;
+    }
+    .tag-input {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 5px;
+        border: 1px solid #ced4da;
+        border-radius: 5px;
+        min-height: 40px;
+    }
+    .tag-chip {
+        background: #007bff;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 15px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <!-- عنوان الصفحة -->
+            <div class="mb-4">
+                <h2><i class="fas fa-edit"></i> تعديل الفكرة</h2>
+                <p class="text-muted">قم بتحديث وتحسين فكرتك</p>
+            </div>
+
+            <!-- معلومات الفكرة -->
+            <div class="alert alert-info">
+                <div class="row">
+                    <div class="col-md-4">
+                        <strong>حالة الفكرة:</strong>
+                        <span class="badge bg-{{ idea.status|default:'secondary' }}">
+                            {{ idea.get_status_display }}
+                        </span>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>تاريخ الإنشاء:</strong> {{ idea.created_at|date:"j F Y" }}
+                    </div>
+                    <div class="col-md-4">
+                        {% if idea.ai_score %}
+                        <strong>تقييم AI:</strong> {{ idea.ai_score|floatformat:0 }}%
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if idea.status in 'approved,in_progress,completed' %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>تنبيه:</strong> لا يمكن تعديل الفكرة في هذه المرحلة.
+            </div>
+            {% endif %}
+
+            <!-- النموذج -->
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <!-- المعلومات الأساسية -->
+                <div class="form-section">
+                    <h4 class="section-title">المعلومات الأساسية</h4>
+
+                    <div class="mb-3">
+                        <label for="{{ form.title.id_for_label }}" class="form-label required-field">
+                            عنوان الفكرة
+                        </label>
+                        {{ form.title }}
+                        <div class="help-text">اختر عنواناً واضحاً وجذاباً لفكرتك</div>
+                        {% if form.title.errors %}
+                        <div class="text-danger">{{ form.title.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label required-field">
+                            وصف مختصر
+                        </label>
+                        {{ form.description }}
+                        <div class="help-text">اشرح فكرتك بشكل موجز وواضح</div>
+                        {% if form.description.errors %}
+                        <div class="text-danger">{{ form.description.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.idea_type.id_for_label }}" class="form-label">
+                            نوع الفكرة
+                        </label>
+                        {{ form.idea_type }}
+                        {% if form.idea_type.errors %}
+                        <div class="text-danger">{{ form.idea_type.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- التفاصيل -->
+                <div class="form-section">
+                    <h4 class="section-title">تفاصيل الفكرة</h4>
+
+                    <div class="mb-3">
+                        <label for="{{ form.problem_statement.id_for_label }}" class="form-label">
+                            بيان المشكلة
+                        </label>
+                        {{ form.problem_statement }}
+                        <div class="help-text">ما المشكلة التي تحاول حلها؟</div>
+                        {% if form.problem_statement.errors %}
+                        <div class="text-danger">{{ form.problem_statement.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.proposed_solution.id_for_label }}" class="form-label">
+                            الحل المقترح
+                        </label>
+                        {{ form.proposed_solution }}
+                        <div class="help-text">كيف ستحل هذه المشكلة؟</div>
+                        {% if form.proposed_solution.errors %}
+                        <div class="text-danger">{{ form.proposed_solution.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.expected_impact.id_for_label }}" class="form-label">
+                            الأثر المتوقع
+                        </label>
+                        {{ form.expected_impact }}
+                        <div class="help-text">ما الفائدة المتوقعة من تطبيق هذه الفكرة؟</div>
+                        {% if form.expected_impact.errors %}
+                        <div class="text-danger">{{ form.expected_impact.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- التصنيف -->
+                <div class="form-section">
+                    <h4 class="section-title">التصنيف والوسوم</h4>
+
+                    <div class="mb-3">
+                        <label for="{{ form.category.id_for_label }}" class="form-label">
+                            الفئة
+                        </label>
+                        {{ form.category }}
+                        {% if form.category.errors %}
+                        <div class="text-danger">{{ form.category.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.tags_input.id_for_label }}" class="form-label">
+                            الوسوم
+                        </label>
+                        {{ form.tags_input }}
+                        <div class="help-text">أضف وسوماً مفصولة بفاصلة</div>
+                        {% if form.tags_input.errors %}
+                        <div class="text-danger">{{ form.tags_input.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.attachments.id_for_label }}" class="form-label">
+                            المرفقات
+                        </label>
+
+                        {% if idea.attachments %}
+                        <div class="current-file">
+                            <i class="fas fa-file"></i> ملف مرفق حالياً:
+                            <a href="{{ idea.attachments.url }}" target="_blank">
+                                {{ idea.attachments.name|slice:"15:" }}
+                            </a>
+                            <br>
+                            <small class="text-warning">
+                                <i class="fas fa-info-circle"></i> رفع ملف جديد سيستبدل الملف الحالي
+                            </small>
+                        </div>
+                        {% endif %}
+
+                        {{ form.attachments }}
+                        <div class="help-text">يمكنك إرفاق مستندات أو صور توضيحية (حتى 10 ميجابايت)</div>
+                        {% if form.attachments.errors %}
+                        <div class="text-danger">{{ form.attachments.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- أزرار الإجراءات -->
+                <div class="d-flex justify-content-between mb-4">
+                    <a href="{% url 'ideas:detail' idea.id %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i> إلغاء
+                    </a>
+                    <div>
+                        <button type="submit" name="save_draft" value="true" class="btn btn-outline-primary">
+                            <i class="fas fa-save"></i> حفظ كمسودة
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-check"></i> حفظ التغييرات
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- الشريط الجانبي -->
+        <div class="col-md-4">
+            <!-- معاينة سريعة -->
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-eye"></i> معاينة سريعة</h5>
+                </div>
+                <div class="card-body">
+                    <h6 id="preview-title">{{ idea.title }}</h6>
+                    <p id="preview-description" class="text-muted small">{{ idea.description|truncatewords:20 }}</p>
+
+                    <hr>
+
+                    <div class="mb-2">
+                        <small class="text-muted">الحالة:</small>
+                        <span class="badge bg-{{ idea.status|default:'secondary' }}">
+                            {{ idea.get_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="mb-2">
+                        <small class="text-muted">التصويتات:</small>
+                        <span class="text-success">
+                            <i class="fas fa-thumbs-up"></i> {{ idea.upvotes.count }}
+                        </span>
+                        <span class="text-danger ms-2">
+                            <i class="fas fa-thumbs-down"></i> {{ idea.downvotes.count }}
+                        </span>
+                    </div>
+
+                    <div class="mb-2">
+                        <small class="text-muted">التعليقات:</small>
+                        <span><i class="fas fa-comment"></i> {{ idea.comments.count }}</span>
+                    </div>
+
+                    {% if idea.ai_score %}
+                    <div class="mb-2">
+                        <small class="text-muted">تقييم AI:</small>
+                        <div class="progress" style="height: 20px;">
+                            <div class="progress-bar bg-success" role="progressbar"
+                                 style="width: {{ idea.ai_score }}%">
+                                {{ idea.ai_score|floatformat:0 }}%
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- نصائح التعديل -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-lightbulb"></i> نصائح للتحسين</h5>
+                    <ul class="small">
+                        <li>اجعل العنوان أكثر وضوحاً وجاذبية</li>
+                        <li>أضف تفاصيل أكثر عن الحل المقترح</li>
+                        <li>وضح الأثر المتوقع بشكل قابل للقياس</li>
+                        <li>استخدم وسوماً مناسبة لسهولة البحث</li>
+                        <li>أرفق مستندات داعمة إن وجدت</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- سجل التعديلات -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-history"></i> معلومات الفكرة</h5>
+                    <small class="text-muted">
+                        <div class="mb-1">
+                            <i class="fas fa-calendar-plus"></i>
+                            أنشئت: {{ idea.created_at|date:"j F Y - g:i A" }}
+                        </div>
+                        <div class="mb-1">
+                            <i class="fas fa-calendar-check"></i>
+                            آخر تحديث: {{ idea.updated_at|date:"j F Y - g:i A" }}
+                        </div>
+                        <div>
+                            <i class="fas fa-user"></i>
+                            المقدم: {{ idea.submitter.get_full_name|default:idea.submitter.username }}
+                        </div>
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// معاينة في الوقت الفعلي
+document.getElementById('id_title').addEventListener('input', function() {
+    document.getElementById('preview-title').textContent = this.value || 'عنوان الفكرة';
+});
+
+document.getElementById('id_description').addEventListener('input', function() {
+    const text = this.value || 'وصف الفكرة...';
+    const words = text.split(' ').slice(0, 20).join(' ');
+    document.getElementById('preview-description').textContent = words + (text.split(' ').length > 20 ? '...' : '');
+});
+
+// تحذير قبل مغادرة الصفحة إذا كان هناك تغييرات غير محفوظة
+let formChanged = false;
+const form = document.querySelector('form');
+const originalFormData = new FormData(form);
+
+form.addEventListener('change', function() {
+    formChanged = true;
+});
+
+window.addEventListener('beforeunload', function(e) {
+    if (formChanged) {
+        const message = 'لديك تغييرات غير محفوظة. هل أنت متأكد من المغادرة؟';
+        e.returnValue = message;
+        return message;
+    }
+});
+
+form.addEventListener('submit', function() {
+    formChanged = false;
+});
+</script>
+{% endblock %}

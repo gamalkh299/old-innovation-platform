@@ -1,0 +1,673 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ profile_user.get_full_name|default:profile_user.username }} - الملف الشخصي{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary: #3b82f6;
+        --primary-dark: #2563eb;
+        --secondary: #10b981;
+        --gray-50: #f9fafb;
+        --gray-100: #f3f4f6;
+        --gray-200: #e5e7eb;
+        --gray-300: #d1d5db;
+        --gray-400: #9ca3af;
+        --gray-500: #6b7280;
+        --gray-600: #4b5563;
+        --gray-700: #374151;
+        --gray-800: #1f2937;
+        --gray-900: #111827;
+    }
+
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .profile-container {
+        max-width: 900px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+    }
+
+    /* بطاقة البروفايل الرئيسية */
+    .profile-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        margin-bottom: 2rem;
+    }
+
+    /* رأس البروفايل */
+    .profile-header {
+        position: relative;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        height: 180px;
+        padding: 2rem;
+    }
+
+    .profile-avatar-container {
+        position: absolute;
+        bottom: -50px;
+        right: 2rem;
+        z-index: 10;
+    }
+
+    .profile-avatar {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 5px solid white;
+        background: white;
+        overflow: hidden;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .profile-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .profile-avatar i {
+        font-size: 3rem;
+        color: var(--gray-400);
+    }
+
+    /* محتوى البروفايل */
+    .profile-body {
+        padding: 4rem 2rem 2rem;
+    }
+
+    .profile-info {
+        margin-bottom: 2rem;
+    }
+
+    .profile-name {
+        font-size: 1.875rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 0.25rem;
+    }
+
+    .profile-username {
+        color: var(--gray-500);
+        font-size: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .profile-role-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem;
+        border-radius: 100px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        margin-bottom: 1rem;
+    }
+
+    .role-admin {
+        background: linear-gradient(135deg, #f59e0b, #ef4444);
+        color: white;
+    }
+
+    .role-executive {
+        background: linear-gradient(135deg, #8b5cf6, #ec4899);
+        color: white;
+    }
+
+    .role-committee {
+        background: linear-gradient(135deg, #3b82f6, #06b6d4);
+        color: white;
+    }
+
+    .role-employee {
+        background: linear-gradient(135deg, #10b981, #34d399);
+        color: white;
+    }
+
+    .profile-bio {
+        color: var(--gray-600);
+        line-height: 1.6;
+        margin-bottom: 1.5rem;
+        padding: 1rem;
+        background: var(--gray-50);
+        border-radius: 10px;
+        border-right: 3px solid var(--primary);
+    }
+
+    /* معلومات الاتصال */
+    .contact-info {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .contact-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: var(--gray-50);
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .contact-item:hover {
+        background: var(--gray-100);
+        transform: translateX(-5px);
+    }
+
+    .contact-item i {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        border-radius: 10px;
+        color: var(--primary);
+        font-size: 1.125rem;
+    }
+
+    .contact-item-text {
+        flex: 1;
+    }
+
+    .contact-label {
+        font-size: 0.75rem;
+        color: var(--gray-500);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .contact-value {
+        font-size: 0.875rem;
+        color: var(--gray-800);
+        font-weight: 600;
+    }
+
+    /* الإحصائيات */
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .stat-card {
+        background: linear-gradient(135deg, var(--gray-50), white);
+        padding: 1.5rem;
+        border-radius: 15px;
+        text-align: center;
+        border: 1px solid var(--gray-200);
+        transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .stat-icon {
+        width: 50px;
+        height: 50px;
+        margin: 0 auto 0.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        border-radius: 12px;
+        color: white;
+        font-size: 1.25rem;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 0.25rem;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: var(--gray-500);
+    }
+
+    /* الأزرار */
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.875rem;
+        border: none;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-secondary {
+        background: white;
+        color: var(--gray-700);
+        border: 2px solid var(--gray-200);
+    }
+
+    .btn-secondary:hover {
+        background: var(--gray-50);
+        border-color: var(--gray-300);
+    }
+
+    .btn-success {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+    }
+
+    .btn-success:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);
+    }
+
+    /* قسم الصلاحيات */
+    .permissions-section {
+        background: white;
+        border-radius: 20px;
+        padding: 2rem;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--gray-900);
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-title i {
+        color: var(--primary);
+    }
+
+    .permissions-grid {
+        display: grid;
+        gap: 0.75rem;
+    }
+
+    .permission-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: var(--gray-50);
+        border-radius: 10px;
+        transition: all 0.3s ease;
+    }
+
+    .permission-item:hover {
+        background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+        transform: translateX(-5px);
+    }
+
+    .permission-item i {
+        color: var(--secondary);
+        font-size: 1.125rem;
+    }
+
+    /* التقدم والمستوى */
+    .level-progress {
+        background: linear-gradient(135deg, #fef3c7, #fde68a);
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+    }
+
+    .level-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1rem;
+    }
+
+    .level-title {
+        font-weight: 700;
+        color: var(--gray-800);
+    }
+
+    .level-badge {
+        background: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-weight: 600;
+        color: #f59e0b;
+    }
+
+    .progress-bar {
+        height: 12px;
+        background: white;
+        border-radius: 100px;
+        overflow: hidden;
+        margin-bottom: 0.5rem;
+    }
+
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #f59e0b, #ef4444);
+        border-radius: 100px;
+        transition: width 0.5s ease;
+    }
+
+    .progress-text {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+        text-align: center;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .profile-container {
+            margin: 1rem auto;
+        }
+
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .contact-info {
+            grid-template-columns: 1fr;
+        }
+
+        .profile-avatar-container {
+            right: 50%;
+            transform: translateX(50%);
+        }
+
+        .profile-body {
+            text-align: center;
+        }
+
+        .action-buttons {
+            justify-content: center;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-container">
+    <!-- البطاقة الرئيسية -->
+    <div class="profile-card">
+        <!-- رأس البروفايل -->
+        <div class="profile-header">
+            <div class="profile-avatar-container">
+                <div class="profile-avatar">
+                    {% if profile_user.avatar %}
+                        <img src="{{ profile_user.avatar.url }}" alt="{{ profile_user.get_full_name }}">
+                    {% else %}
+                        <i class="fas fa-user"></i>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- محتوى البروفايل -->
+        <div class="profile-body">
+            <div class="profile-info">
+                <h1 class="profile-name">{{ profile_user.get_full_name|default:profile_user.username }}</h1>
+                <p class="profile-username">@{{ profile_user.username }}</p>
+
+                <span class="profile-role-badge role-{{ profile_user.role }}">
+                    {% if profile_user.role == 'admin' %}
+                        <i class="fas fa-crown"></i>
+                    {% elif profile_user.role == 'executive' %}
+                        <i class="fas fa-star"></i>
+                    {% elif profile_user.role == 'committee' %}
+                        <i class="fas fa-users"></i>
+                    {% else %}
+                        <i class="fas fa-user"></i>
+                    {% endif %}
+                    {{ user_role }}
+                </span>
+
+                {% if profile_user.bio %}
+                    <div class="profile-bio">
+                        <i class="fas fa-quote-right" style="color: var(--gray-300); margin-left: 0.5rem;"></i>
+                        {{ profile_user.bio }}
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- معلومات الاتصال -->
+            <div class="contact-info">
+                {% if profile_user.job_title %}
+                <div class="contact-item">
+                    <i class="fas fa-briefcase"></i>
+                    <div class="contact-item-text">
+                        <div class="contact-label">المسمى الوظيفي</div>
+                        <div class="contact-value">{{ profile_user.job_title }}</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if profile_user.department %}
+                <div class="contact-item">
+                    <i class="fas fa-building"></i>
+                    <div class="contact-item-text">
+                        <div class="contact-label">القسم</div>
+                        <div class="contact-value">{{ profile_user.department }}</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if profile_user.email %}
+                <div class="contact-item">
+                    <i class="fas fa-envelope"></i>
+                    <div class="contact-item-text">
+                        <div class="contact-label">البريد الإلكتروني</div>
+                        <div class="contact-value">{{ profile_user.email }}</div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="contact-item">
+                    <i class="fas fa-calendar"></i>
+                    <div class="contact-item-text">
+                        <div class="contact-label">تاريخ الانضمام</div>
+                        <div class="contact-value">{{ profile_user.date_joined|date:"j F Y" }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- الإحصائيات -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="stat-value">{{ profile_user.points }}</div>
+                    <div class="stat-label">النقاط</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-medal"></i>
+                    </div>
+                    <div class="stat-value">{{ profile_user.level }}</div>
+                    <div class="stat-label">المستوى</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-user-friends"></i>
+                    </div>
+                    <div class="stat-value">{{ followers_count }}</div>
+                    <div class="stat-label">المتابعون</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <div class="stat-value">{{ following_count }}</div>
+                    <div class="stat-label">يتابع</div>
+                </div>
+            </div>
+
+            <!-- أزرار الإجراءات -->
+            <div class="action-buttons">
+                {% if is_own_profile %}
+                    <!--
+                    <a href="{% url 'accounts:profile_edit' %}" class="btn btn-primary">
+                        <i class="fas fa-edit"></i>
+                        تعديل الملف الشخصي
+                    </a>
+                    -->
+                    <a href="{% url 'accounts:settings' %}" class="btn btn-primary">
+                        <i class="fas fa-cog"></i>
+                        الإعدادات
+                    </a>
+                {% else %}
+                    {% if is_following %}
+                        <button class="btn btn-secondary" onclick="unfollowUser({{ profile_user.id }})">
+                            <i class="fas fa-user-minus"></i>
+                            إلغاء المتابعة
+                        </button>
+                    {% else %}
+                        <button class="btn btn-success" onclick="followUser({{ profile_user.id }})">
+                            <i class="fas fa-user-plus"></i>
+                            متابعة
+                        </button>
+                    {% endif %}
+                    <button class="btn btn-secondary">
+                        <i class="fas fa-envelope"></i>
+                        مراسلة
+                    </button>
+                {% endif %}
+            </div>
+
+            <!-- شريط التقدم -->
+            <div class="level-progress">
+                <div class="level-header">
+                    <span class="level-title">التقدم نحو المستوى التالي</span>
+                    <span class="level-badge">المستوى {{ profile_user.level }}</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: {% widthratio profile_user.points 1000 100 %}%"></div>
+                </div>
+                <div class="progress-text">
+                    {% if profile_user.points < 100 %}
+                        {{ 100|add:"-"|add:profile_user.points }} نقطة للمستوى التالي
+                    {% elif profile_user.points < 250 %}
+                        {{ 250|add:"-"|add:profile_user.points }} نقطة للمستوى التالي
+                    {% elif profile_user.points < 500 %}
+                        {{ 500|add:"-"|add:profile_user.points }} نقطة للمستوى التالي
+                    {% elif profile_user.points < 1000 %}
+                        {{ 1000|add:"-"|add:profile_user.points }} نقطة للمستوى التالي
+                    {% else %}
+                        🎉 أعلى مستوى!
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- قسم الصلاحيات
+    <div class="permissions-section">
+        <h2 class="section-title">
+            <i class="fas fa-shield-alt"></i>
+            الصلاحيات المتاحة
+        </h2>
+        <div class="permissions-grid">
+            {% for permission in user_permissions %}
+                <div class="permission-item">
+                    <i class="fas fa-check-circle"></i>
+                    <span>{{ permission }}</span>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    -->
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function followUser(userId) {
+        fetch(`/accounts/follow/${userId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'followed') {
+                location.reload();
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+
+    function unfollowUser(userId) {
+        fetch(`/accounts/unfollow/${userId}/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'unfollowed') {
+                location.reload();
+            }
+        })
+        .catch(error => console.error('Error:', error));
+    }
+
+    // تأثير التحريك عند التحميل
+    document.addEventListener('DOMContentLoaded', function() {
+        const elements = document.querySelectorAll('.stat-card, .contact-item, .permission-item');
+        elements.forEach((element, index) => {
+            element.style.opacity = '0';
+            element.style.transform = 'translateY(20px)';
+
+            setTimeout(() => {
+                element.style.transition = 'all 0.5s ease';
+                element.style.opacity = '1';
+                element.style.transform = 'translateY(0)';
+            }, index * 50);
+        });
+    });
+</script>
+{% endblock %}

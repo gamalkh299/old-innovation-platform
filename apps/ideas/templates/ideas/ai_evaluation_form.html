@@ -1,0 +1,683 @@
+<!-- templates/ideas/ai_evaluation_form.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تقييم الفكرة بالذكاء الاصطناعي - {{ idea.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .evaluation-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 0;
+        margin-bottom: 30px;
+        border-radius: 0 0 20px 20px;
+    }
+
+    .criteria-card {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 25px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        border-left: 5px solid #667eea;
+    }
+
+    .criteria-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .criteria-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .weight-input {
+        width: 100px;
+        border: 2px solid #667eea;
+        border-radius: 8px;
+        padding: 8px;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .sub-criteria {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 15px;
+    }
+
+    .sub-criteria-item {
+        background: white;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-radius: 8px;
+        border-left: 3px solid #3498db;
+    }
+
+    .manual-toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .manual-score-input {
+        display: none;
+        margin-top: 10px;
+        padding: 10px;
+        background: #fff3cd;
+        border-radius: 8px;
+    }
+
+    .manual-score-input.show {
+        display: block;
+    }
+
+    .weight-preview {
+        background: #e8f4f8;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+
+    .total-weight {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+
+    .weight-valid {
+        color: #27ae60;
+    }
+
+    .weight-invalid {
+        color: #e74c3c;
+    }
+
+    .submit-section {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        margin-top: 30px;
+    }
+
+    .option-card {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+    }
+
+    .progress-indicator {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        padding: 40px;
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        z-index: 9999;
+        display: none;
+    }
+
+    .progress-indicator.show {
+        display: block;
+    }
+
+    .criteria-badge {
+        display: inline-block;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .impact-badge {
+        background: #3498db;
+        color: white;
+    }
+
+    .feasibility-badge {
+        background: #27ae60;
+        color: white;
+    }
+
+    .innovation-badge {
+        background: #f39c12;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="evaluation-header">
+    <div class="container">
+        <h1 class="mb-3">
+            <i class="fas fa-robot"></i> تقييم الفكرة بالذكاء الاصطناعي
+        </h1>
+        <div class="row">
+            <div class="col-md-8">
+                <h3>{{ idea.title }}</h3>
+                <p class="mb-0 opacity-75">{{ idea.description|truncatewords:30 }}</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{% url 'ideas:detail' idea.id %}" class="btn btn-light">
+                    <i class="fas fa-arrow-right"></i> العودة للفكرة
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- معاينة الأوزان -->
+    <div class="weight-preview">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h5 class="mb-2">توزيع الأوزان الإجمالي</h5>
+                <div class="d-flex gap-4">
+                    <span>الأثر المتوقع: <strong id="impact-preview">40</strong>%</span>
+                    <span>القابلية والنطاق: <strong id="feasibility-preview">30</strong>%</span>
+                    <span>الابتكار: <strong id="innovation-preview">30</strong>%</span>
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                <div class="total-weight" id="total-weight">
+                    المجموع: <span id="weight-sum">100</span>%
+                </div>
+                <small id="weight-status" class="weight-valid">
+                    <i class="fas fa-check-circle"></i> الأوزان صحيحة
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <form method="POST" id="evaluationForm" action="{% url 'ideas:ai_evaluate_submit' idea.id %}">
+        {% csrf_token %}
+
+        <!-- 1. معايير الأثر المتوقع -->
+        <div class="criteria-card">
+            <div class="criteria-header">
+                <div>
+                    <span class="criteria-badge impact-badge">1</span>
+                    <span class="criteria-title">الأثر المتوقع من الفكرة</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <label>الوزن:</label>
+                    <input type="number" name="impact_weight" class="form-control weight-input main-weight"
+                           value="40" min="0" max="100" step="1">
+                    <span>%</span>
+                </div>
+            </div>
+
+            <div class="sub-criteria">
+                <!-- معيار فرعي 1 -->
+                <div class="sub-criteria-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="vision_alignment"
+                               id="vision_alignment" checked>
+                        <label class="form-check-label" for="vision_alignment">
+                            <strong>مشروعية الفكرة (التوافق مع رؤية خطة الفجيرة 2026)</strong>
+                        </label>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label>الوزن الفرعي:</label>
+                            <input type="number" name="vision_alignment_weight" class="form-control"
+                                   value="40" min="0" max="100" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="manual-toggle">
+                                <div class="form-check">
+                                    <input class="form-check-input manual-check" type="checkbox"
+                                           name="vision_alignment_manual" id="vision_manual">
+                                    <label class="form-check-label" for="vision_manual">
+                                        تقييم يدوي
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="manual-score-input" id="vision_manual_score">
+                                <label>النتيجة اليدوية (0-100):</label>
+                                <input type="number" name="vision_alignment_manual_score"
+                                       class="form-control" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- معيار فرعي 2 -->
+                <div class="sub-criteria-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="strategic_goals"
+                               id="strategic_goals" checked>
+                        <label class="form-check-label" for="strategic_goals">
+                            <strong>تحقيق الأهداف الإستراتيجية للجهة الحكومية</strong>
+                        </label>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label>الوزن الفرعي:</label>
+                            <input type="number" name="strategic_goals_weight" class="form-control"
+                                   value="40" min="0" max="100" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="manual-toggle">
+                                <div class="form-check">
+                                    <input class="form-check-input manual-check" type="checkbox"
+                                           name="strategic_goals_manual" id="strategic_manual">
+                                    <label class="form-check-label" for="strategic_manual">
+                                        تقييم يدوي
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="manual-score-input" id="strategic_manual_score">
+                                <label>النتيجة اليدوية (0-100):</label>
+                                <input type="number" name="strategic_goals_manual_score"
+                                       class="form-control" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- معيار فرعي 3 -->
+                <div class="sub-criteria-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="challenges"
+                               id="challenges" checked>
+                        <label class="form-check-label" for="challenges">
+                            <strong>معالجة التحديات التي تواجه المتعاملين بشكل جذري</strong>
+                        </label>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label>الوزن الفرعي:</label>
+                            <input type="number" name="challenges_weight" class="form-control"
+                                   value="20" min="0" max="100" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="manual-toggle">
+                                <div class="form-check">
+                                    <input class="form-check-input manual-check" type="checkbox"
+                                           name="challenges_manual" id="challenges_manual">
+                                    <label class="form-check-label" for="challenges_manual">
+                                        تقييم يدوي
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="manual-score-input" id="challenges_manual_score">
+                                <label>النتيجة اليدوية (0-100):</label>
+                                <input type="number" name="challenges_manual_score"
+                                       class="form-control" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. معايير القابلية والنطاق -->
+        <div class="criteria-card">
+            <div class="criteria-header">
+                <div>
+                    <span class="criteria-badge feasibility-badge">2</span>
+                    <span class="criteria-title">قابلية ونطاق تطبيق الفكرة</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <label>الوزن:</label>
+                    <input type="number" name="feasibility_weight" class="form-control weight-input main-weight"
+                           value="30" min="0" max="100" step="1">
+                    <span>%</span>
+                </div>
+            </div>
+
+            <div class="sub-criteria">
+                <!-- معيار فرعي 1 -->
+                <div class="sub-criteria-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="resources"
+                               id="resources" checked>
+                        <label class="form-check-label" for="resources">
+                            <strong>توفر الموارد (المالية، البشرية، التقنية) اللازمة</strong>
+                        </label>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label>الوزن الفرعي:</label>
+                            <input type="number" name="resources_weight" class="form-control"
+                                   value="40" min="0" max="100" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="manual-toggle">
+                                <div class="form-check">
+                                    <input class="form-check-input manual-check" type="checkbox"
+                                           name="resources_manual" id="resources_manual">
+                                    <label class="form-check-label" for="resources_manual">
+                                        تقييم يدوي
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="manual-score-input" id="resources_manual_score">
+                                <label>النتيجة اليدوية (0-100):</label>
+                                <input type="number" name="resources_manual_score"
+                                       class="form-control" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- معيار فرعي 2 -->
+                <div class="sub-criteria-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="scalability"
+                               id="scalability" checked>
+                        <label class="form-check-label" for="scalability">
+                            <strong>قابلية التطبيق على أنشطة أو مجالات عمل أخرى</strong>
+                        </label>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label>الوزن الفرعي:</label>
+                            <input type="number" name="scalability_weight" class="form-control"
+                                   value="20" min="0" max="100" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="manual-toggle">
+                                <div class="form-check">
+                                    <input class="form-check-input manual-check" type="checkbox"
+                                           name="scalability_manual" id="scalability_manual">
+                                    <label class="form-check-label" for="scalability_manual">
+                                        تقييم يدوي
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="manual-score-input" id="scalability_manual_score">
+                                <label>النتيجة اليدوية (0-100):</label>
+                                <input type="number" name="scalability_manual_score"
+                                       class="form-control" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- معيار فرعي 3 -->
+                <div class="sub-criteria-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="implementation_speed"
+                               id="implementation_speed" checked>
+                        <label class="form-check-label" for="implementation_speed">
+                            <strong>سرعة تطبيق الفكرة</strong>
+                        </label>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label>الوزن الفرعي:</label>
+                            <input type="number" name="implementation_speed_weight" class="form-control"
+                                   value="40" min="0" max="100" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="manual-toggle">
+                                <div class="form-check">
+                                    <input class="form-check-input manual-check" type="checkbox"
+                                           name="implementation_speed_manual" id="speed_manual">
+                                    <label class="form-check-label" for="speed_manual">
+                                        تقييم يدوي
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="manual-score-input" id="speed_manual_score">
+                                <label>النتيجة اليدوية (0-100):</label>
+                                <input type="number" name="implementation_speed_manual_score"
+                                       class="form-control" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. معايير الابتكار -->
+        <div class="criteria-card">
+            <div class="criteria-header">
+                <div>
+                    <span class="criteria-badge innovation-badge">3</span>
+                    <span class="criteria-title">الابتكار في الفكرة</span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <label>الوزن:</label>
+                    <input type="number" name="innovation_weight" class="form-control weight-input main-weight"
+                           value="30" min="0" max="100" step="1">
+                    <span>%</span>
+                </div>
+            </div>
+
+            <div class="sub-criteria">
+                <!-- معيار فرعي 1 -->
+                <div class="sub-criteria-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="novelty"
+                               id="novelty" checked>
+                        <label class="form-check-label" for="novelty">
+                            <strong>الفكرة جديدة كلياً واستثنائية</strong>
+                        </label>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label>الوزن الفرعي:</label>
+                            <input type="number" name="novelty_weight" class="form-control"
+                                   value="30" min="0" max="100" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="manual-toggle">
+                                <div class="form-check">
+                                    <input class="form-check-input manual-check" type="checkbox"
+                                           name="novelty_manual" id="novelty_manual">
+                                    <label class="form-check-label" for="novelty_manual">
+                                        تقييم يدوي
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="manual-score-input" id="novelty_manual_score">
+                                <label>النتيجة اليدوية (0-100):</label>
+                                <input type="number" name="novelty_manual_score"
+                                       class="form-control" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- معيار فرعي 2 -->
+                <div class="sub-criteria-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="sustainability"
+                               id="sustainability" checked>
+                        <label class="form-check-label" for="sustainability">
+                            <strong>استمرارية تطبيق الفكرة</strong>
+                        </label>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label>الوزن الفرعي:</label>
+                            <input type="number" name="sustainability_weight" class="form-control"
+                                   value="30" min="0" max="100" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="manual-toggle">
+                                <div class="form-check">
+                                    <input class="form-check-input manual-check" type="checkbox"
+                                           name="sustainability_manual" id="sustainability_manual">
+                                    <label class="form-check-label" for="sustainability_manual">
+                                        تقييم يدوي
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="manual-score-input" id="sustainability_manual_score">
+                                <label>النتيجة اليدوية (0-100):</label>
+                                <input type="number" name="sustainability_manual_score"
+                                       class="form-control" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- معيار فرعي 3 -->
+                <div class="sub-criteria-item">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="transformation"
+                               id="transformation" checked>
+                        <label class="form-check-label" for="transformation">
+                            <strong>إحداث تغيير جذري في طبيعة عمل الجهة</strong>
+                        </label>
+                    </div>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <label>الوزن الفرعي:</label>
+                            <input type="number" name="transformation_weight" class="form-control"
+                                   value="40" min="0" max="100" step="1">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="manual-toggle">
+                                <div class="form-check">
+                                    <input class="form-check-input manual-check" type="checkbox"
+                                           name="transformation_manual" id="transformation_manual">
+                                    <label class="form-check-label" for="transformation_manual">
+                                        تقييم يدوي
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="manual-score-input" id="transformation_manual_score">
+                                <label>النتيجة اليدوية (0-100):</label>
+                                <input type="number" name="transformation_manual_score"
+                                       class="form-control" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- خيارات إضافية
+        <div class="submit-section">
+            <h5 class="mb-3">خيارات التقييم</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="option-card">
+                        <label for="openai_model">نموذج OpenAI:</label>
+                        <select name="openai_model" id="openai_model" class="form-select">
+                            <option value="gpt-3.5-turbo" selected>GPT-3.5 Turbo (أسرع)</option>
+                            <option value="gpt-4">GPT-4 (أكثر دقة)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="option-card">
+                        <label for="evaluation_language">لغة التقييم:</label>
+                        <select name="evaluation_language" id="evaluation_language" class="form-select">
+                            <option value="ar" selected>العربية</option>
+                            <option value="en">English</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            -->
+            <div class="text-center mt-4">
+                <button type="button" class="btn btn-secondary btn-lg me-2" onclick="history.back()">
+                    <i class="fas fa-times"></i> إلغاء
+                </button>
+                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                    <i class="fas fa-robot"></i> بدء التقييم بالذكاء الاصطناعي
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- مؤشر التقدم -->
+<div class="progress-indicator" id="progressIndicator">
+    <div class="text-center">
+        <div class="spinner-border text-primary mb-3" style="width: 3rem; height: 3rem;"></div>
+        <h5>جاري التقييم بالذكاء الاصطناعي...</h5>
+        <p class="text-muted">قد يستغرق هذا بضع ثوانٍ</p>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// تحديث معاينة الأوزان
+function updateWeightPreview() {
+    const impactWeight = parseFloat(document.querySelector('[name="impact_weight"]').value) || 0;
+    const feasibilityWeight = parseFloat(document.querySelector('[name="feasibility_weight"]').value) || 0;
+    const innovationWeight = parseFloat(document.querySelector('[name="innovation_weight"]').value) || 0;
+
+    const total = impactWeight + feasibilityWeight + innovationWeight;
+
+    document.getElementById('impact-preview').textContent = impactWeight;
+    document.getElementById('feasibility-preview').textContent = feasibilityWeight;
+    document.getElementById('innovation-preview').textContent = innovationWeight;
+    document.getElementById('weight-sum').textContent = total;
+
+    const weightStatus = document.getElementById('weight-status');
+    const submitBtn = document.getElementById('submitBtn');
+
+    if (Math.abs(total - 100) < 0.01) {
+        weightStatus.className = 'weight-valid';
+        weightStatus.innerHTML = '<i class="fas fa-check-circle"></i> الأوزان صحيحة';
+        submitBtn.disabled = false;
+    } else {
+        weightStatus.className = 'weight-invalid';
+        weightStatus.innerHTML = '<i class="fas fa-exclamation-circle"></i> مجموع الأوزان يجب أن يساوي 100%';
+        submitBtn.disabled = true;
+    }
+}
+
+// ربط الأحداث
+document.querySelectorAll('.main-weight').forEach(input => {
+    input.addEventListener('input', updateWeightPreview);
+});
+
+// التحكم في التقييم اليدوي
+document.querySelectorAll('.manual-check').forEach(checkbox => {
+    checkbox.addEventListener('change', function() {
+        const scoreInput = this.closest('.sub-criteria-item').querySelector('.manual-score-input');
+        if (this.checked) {
+            scoreInput.classList.add('show');
+        } else {
+            scoreInput.classList.remove('show');
+        }
+    });
+});
+
+// معالجة إرسال النموذج
+document.getElementById('evaluationForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+
+    // التحقق من الأوزان
+    const total = parseFloat(document.getElementById('weight-sum').textContent);
+    if (Math.abs(total - 100) > 0.01) {
+        alert('مجموع الأوزان يجب أن يساوي 100%');
+        return;
+    }
+
+    // إظهار مؤشر التقدم
+    document.getElementById('progressIndicator').classList.add('show');
+
+    // إرسال النموذج
+    this.submit();
+});
+
+// تهيئة الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    updateWeightPreview();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,477 @@
+<!-- group_edit.html - تعديل المجموعة -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تعديل {{ group.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        margin-bottom: 20px;
+    }
+    .preview-section {
+        position: sticky;
+        top: 20px;
+    }
+    .preview-card {
+        border: 2px dashed #dee2e6;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        background: white;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .cover-preview {
+        height: 200px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 10px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+    .cover-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+    }
+    .current-cover {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+    }
+    .current-cover img {
+        max-width: 100%;
+        height: auto;
+        border-radius: 5px;
+    }
+    .danger-zone {
+        background: #fff5f5;
+        border: 2px solid #f8d7da;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 30px;
+    }
+    .info-badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 12px;
+        margin-right: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>
+                    <i class="fas fa-edit"></i> تعديل المجموعة
+                </h2>
+                <a href="{% url 'groups:detail' group.id %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-right"></i> العودة للمجموعة
+                </a>
+            </div>
+
+            <!-- Group Info -->
+            <div class="alert alert-info">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-info-circle fa-2x me-3"></i>
+                    <div>
+                        <strong>معلومات المجموعة:</strong>
+                        <div class="mt-1">
+                            <span class="info-badge bg-primary text-white">
+                                <i class="fas fa-users"></i> {{ group.member_count }} عضو
+                            </span>
+                            <span class="info-badge bg-success text-white">
+                                <i class="fas fa-edit"></i> {{ group.post_count }} منشور
+                            </span>
+                            <span class="info-badge bg-secondary text-white">
+                                <i class="fas fa-calendar"></i> أنشئت {{ group.created_at|date:"j F Y" }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <form method="post" enctype="multipart/form-data" id="edit-form">
+                {% csrf_token %}
+
+                <!-- Basic Information -->
+                <div class="form-section">
+                    <h4 class="mb-4">
+                        <i class="fas fa-info"></i> المعلومات الأساسية
+                    </h4>
+
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">
+                            {{ form.name.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.name }}
+                        {% if form.name.help_text %}
+                        <small class="form-text text-muted">{{ form.name.help_text }}</small>
+                        {% endif %}
+                        {% if form.name.errors %}
+                        <div class="text-danger mt-1">
+                            <i class="fas fa-exclamation-circle"></i> {{ form.name.errors }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            {{ form.description.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.description }}
+                        <small class="form-text text-muted">
+                            <i class="fas fa-lightbulb"></i> اكتب وصفاً واضحاً للمجموعة وأهدافها
+                        </small>
+                        {% if form.description.errors %}
+                        <div class="text-danger mt-1">
+                            <i class="fas fa-exclamation-circle"></i> {{ form.description.errors }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Settings -->
+                <div class="form-section">
+                    <h4 class="mb-4">
+                        <i class="fas fa-cog"></i> الإعدادات
+                    </h4>
+
+                    <!-- Current Cover Image -->
+                    {% if group.cover_image %}
+                    <div class="current-cover">
+                        <label class="form-label">صورة الغلاف الحالية:</label>
+                        <img src="{{ group.cover_image.url }}" alt="صورة الغلاف الحالية">
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="remove-cover">
+                            <label class="form-check-label" for="remove-cover">
+                                <i class="fas fa-trash"></i> إزالة صورة الغلاف
+                            </label>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="{{ form.cover_image.id_for_label }}" class="form-label">
+                            {{ form.cover_image.label }}
+                            {% if not group.cover_image %}
+                            <span class="badge bg-info">جديد</span>
+                            {% else %}
+                            <span class="badge bg-warning">تغيير</span>
+                            {% endif %}
+                        </label>
+                        {{ form.cover_image }}
+                        <small class="form-text text-muted">
+                            <i class="fas fa-image"></i> {{ form.cover_image.help_text }}
+                        </small>
+                        {% if form.cover_image.errors %}
+                        <div class="text-danger mt-1">
+                            <i class="fas fa-exclamation-circle"></i> {{ form.cover_image.errors }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.privacy.id_for_label }}" class="form-label">
+                            {{ form.privacy.label }}
+                        </label>
+                        {{ form.privacy }}
+                        <small class="form-text text-muted">
+                            <i class="fas fa-lock"></i> {{ form.privacy.help_text }}
+                        </small>
+                        {% if group.privacy == 'public' and group.member_count > 10 %}
+                        <div class="alert alert-warning mt-2">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <strong>تنبيه:</strong> تغيير المجموعة إلى خاصة سيؤثر على {{ group.member_count }} عضو حالي
+                        </div>
+                        {% endif %}
+                        {% if form.privacy.errors %}
+                        <div class="text-danger mt-1">
+                            <i class="fas fa-exclamation-circle"></i> {{ form.privacy.errors }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-between align-items-center">
+                    <a href="{% url 'groups:detail' group.id %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i> إلغاء
+                    </a>
+                    <div>
+                        <button type="button" class="btn btn-outline-primary me-2" id="preview-btn">
+                            <i class="fas fa-eye"></i> معاينة التغييرات
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> حفظ التغييرات
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Danger Zone - Only for Creator -->
+            {% if user == group.creator %}
+            <div class="danger-zone">
+                <h5 class="text-danger mb-3">
+                    <i class="fas fa-exclamation-triangle"></i> منطقة الخطر
+                </h5>
+                <p class="text-muted mb-3">
+                    الإجراءات التالية نهائية ولا يمكن التراجع عنها. يرجى التأكد قبل المتابعة.
+                </p>
+                <button type="button" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                    <i class="fas fa-trash"></i> حذف المجموعة نهائياً
+                </button>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar Preview -->
+        <div class="col-md-4">
+            <div class="preview-section">
+                <h5 class="mb-3">
+                    <i class="fas fa-eye"></i> معاينة مباشرة
+                </h5>
+                <div class="preview-card">
+                    <div class="cover-preview" id="cover-preview">
+                        {% if group.cover_image %}
+                        <img id="cover-img" src="{{ group.cover_image.url }}" style="display: block;">
+                        <span id="no-cover-text" style="display: none;">صورة الغلاف</span>
+                        {% else %}
+                        <span id="no-cover-text">صورة الغلاف</span>
+                        <img id="cover-img" style="display: none;">
+                        {% endif %}
+                    </div>
+                    <h5 id="preview-name">{{ group.name }}</h5>
+                    <p id="preview-description" class="text-muted">{{ group.description|truncatewords:20 }}</p>
+                    <div id="preview-privacy" class="badge {% if group.privacy == 'public' %}bg-success{% else %}bg-danger{% endif %}">
+                        {% if group.privacy == 'public' %}
+                        <i class="fas fa-globe"></i> عامة
+                        {% else %}
+                        <i class="fas fa-lock"></i> خاصة
+                        {% endif %}
+                    </div>
+                    <hr>
+                    <small class="text-muted">
+                        <i class="fas fa-users"></i> {{ group.member_count }} عضو
+                        • <i class="fas fa-edit"></i> {{ group.post_count }} منشور
+                    </small>
+                </div>
+
+                <!-- Help Section -->
+                <div class="alert alert-light mt-3">
+                    <h6><i class="fas fa-question-circle"></i> مساعدة</h6>
+                    <ul class="small mb-0">
+                        <li>يمكنك تغيير اسم ووصف المجموعة في أي وقت</li>
+                        <li>تغيير الخصوصية قد يؤثر على إمكانية وصول الأعضاء</li>
+                        <li>صورة الغلاف تظهر في أعلى صفحة المجموعة</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+{% if user == group.creator %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle"></i> تأكيد حذف المجموعة
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger">
+                    <strong>تحذير!</strong> أنت على وشك حذف مجموعة "{{ group.name }}" نهائياً.
+                </div>
+                <p>سيتم حذف:</p>
+                <ul>
+                    <li>جميع المنشورات ({{ group.post_count }} منشور)</li>
+                    <li>جميع البيانات المتعلقة بالمجموعة</li>
+                    <li>إزالة جميع الأعضاء ({{ group.member_count }} عضو)</li>
+                </ul>
+                <p class="text-danger font-weight-bold">
+                    <i class="fas fa-exclamation-circle"></i> هذا الإجراء لا يمكن التراجع عنه!
+                </p>
+                <div class="form-group">
+                    <label>اكتب اسم المجموعة للتأكيد:</label>
+                    <input type="text" class="form-control" id="confirm-name" placeholder="{{ group.name }}">
+                    <small class="form-text text-muted">يجب كتابة الاسم بالضبط كما هو</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> إلغاء
+                </button>
+                <button type="button" class="btn btn-danger" id="confirm-delete" disabled>
+                    <i class="fas fa-trash"></i> حذف المجموعة نهائياً
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// معاينة الاسم
+document.getElementById('id_name').addEventListener('input', function() {
+    document.getElementById('preview-name').textContent = this.value || '{{ group.name }}';
+});
+
+// معاينة الوصف
+document.getElementById('id_description').addEventListener('input', function() {
+    let text = this.value || '{{ group.description|escapejs }}';
+    // Truncate to 20 words for preview
+    let words = text.split(' ').slice(0, 20).join(' ');
+    if (text.split(' ').length > 20) words += '...';
+    document.getElementById('preview-description').textContent = words;
+});
+
+// معاينة الخصوصية
+document.getElementById('id_privacy').addEventListener('change', function() {
+    const badge = document.getElementById('preview-privacy');
+    if (this.value === 'private') {
+        badge.className = 'badge bg-danger';
+        badge.innerHTML = '<i class="fas fa-lock"></i> خاصة';
+    } else {
+        badge.className = 'badge bg-success';
+        badge.innerHTML = '<i class="fas fa-globe"></i> عامة';
+    }
+});
+
+// معاينة صورة الغلاف
+document.getElementById('id_cover_image').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('cover-img').src = e.target.result;
+            document.getElementById('cover-img').style.display = 'block';
+            document.getElementById('no-cover-text').style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+
+// إزالة صورة الغلاف
+const removeCoverCheckbox = document.getElementById('remove-cover');
+if (removeCoverCheckbox) {
+    removeCoverCheckbox.addEventListener('change', function() {
+        if (this.checked) {
+            document.getElementById('cover-img').style.display = 'none';
+            document.getElementById('no-cover-text').style.display = 'block';
+            document.getElementById('id_cover_image').value = '';
+        } else {
+            {% if group.cover_image %}
+            document.getElementById('cover-img').src = '{{ group.cover_image.url }}';
+            document.getElementById('cover-img').style.display = 'block';
+            document.getElementById('no-cover-text').style.display = 'none';
+            {% endif %}
+        }
+    });
+}
+
+// معاينة التغييرات
+document.getElementById('preview-btn').addEventListener('click', function() {
+    // Scroll to preview
+    document.querySelector('.preview-section').scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+    });
+
+    // Add animation effect
+    const previewCard = document.querySelector('.preview-card');
+    previewCard.style.animation = 'pulse 0.5s';
+    setTimeout(() => {
+        previewCard.style.animation = '';
+    }, 500);
+});
+
+// تأكيد حذف المجموعة
+{% if user == group.creator %}
+const confirmNameInput = document.getElementById('confirm-name');
+const confirmDeleteBtn = document.getElementById('confirm-delete');
+
+if (confirmNameInput) {
+    confirmNameInput.addEventListener('input', function() {
+        if (this.value === '{{ group.name }}') {
+            confirmDeleteBtn.disabled = false;
+        } else {
+            confirmDeleteBtn.disabled = true;
+        }
+    });
+}
+
+if (confirmDeleteBtn) {
+    confirmDeleteBtn.addEventListener('click', function() {
+        // Show loading state
+        this.disabled = true;
+        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحذف...';
+
+        fetch("{% url 'groups:delete' group.id %}", {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Redirect to groups list
+                window.location.href = data.redirect || "{% url 'groups:list' %}";
+            } else {
+                alert(data.error || 'حدث خطأ أثناء حذف المجموعة');
+                // Reset button
+                this.disabled = false;
+                this.innerHTML = '<i class="fas fa-trash"></i> حذف المجموعة نهائياً';
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('حدث خطأ في الاتصال');
+            // Reset button
+            this.disabled = false;
+            this.innerHTML = '<i class="fas fa-trash"></i> حذف المجموعة نهائياً';
+        });
+    });
+}
+{% endif %}
+
+// Form validation before submit
+document.getElementById('edit-form').addEventListener('submit', function(e) {
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+});
+
+// Add pulse animation CSS
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.05); }
+        100% { transform: scale(1); }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

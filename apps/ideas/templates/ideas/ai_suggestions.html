@@ -1,0 +1,52 @@
+<!-- ai_suggestions.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}اقتراحات الذكاء الاصطناعي{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-robot"></i> اقتراحات الذكاء الاصطناعي</h2>
+
+    <div class="alert alert-info">
+        <strong>اهتماماتك:</strong>
+        {% for interest in user_interests %}
+        <span class="badge bg-primary">{{ interest }}</span>
+        {% endfor %}
+    </div>
+
+    <!-- الاقتراحات -->
+    <h4>💡 أفكار مقترحة لك</h4>
+    <div class="row mb-4">
+        {% for suggestion in suggestions %}
+        <div class="col-md-6 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h5>{{ suggestion.title }}</h5>
+                    <p>{{ suggestion.description }}</p>
+                    <div>
+                        <span class="badge bg-info">{{ suggestion.category }}</span>
+                        <span class="badge bg-success">ثقة: {{ suggestion.confidence }}%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- أفكار مشابهة -->
+    <h4>🔗 أفكار مشابهة لأفكارك</h4>
+    <div class="row">
+        {% for idea in similar_ideas %}
+        <div class="col-md-4 mb-3">
+            <div class="card">
+                <div class="card-body">
+                    <h6><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title }}</a></h6>
+                    <small>بواسطة {{ idea.submitter.username }}</small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

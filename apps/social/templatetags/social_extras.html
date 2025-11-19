@@ -1,0 +1,62 @@
+# apps/social/templatetags/social_extras.py
+
+from django import template
+from django.contrib.staticfiles.storage import staticfiles_storage
+
+register = template.Library()
+
+@register.filter
+def get_avatar_url(user):
+    """
+    الحصول على رابط الصورة الشخصية للمستخدم
+    إذا كان لديه profile مع avatar، وإلا يرجع الصورة الافتراضية
+    """
+    # التحقق من وجود profile و avatar
+    if hasattr(user, 'profile') and hasattr(user.profile, 'avatar') and user.profile.avatar:
+        return user.profile.avatar.url
+
+    # إرجاع الصورة الافتراضية
+    return staticfiles_storage.url('images/default-avatar.png')
+
+@register.filter
+def get_user_display_name(user):
+    """
+    الحصول على اسم العرض للمستخدم
+    """
+    if user.get_full_name():
+        return user.get_full_name()
+    return user.username
+
+@register.filter
+def is_liked_by(post, user):
+    """
+    التحقق من إعجاب المستخدم بالمنشور
+    """
+    if user.is_authenticated:
+        return user in post.likes.all()
+    return False
+
+@register.filter
+def count_likes(obj):
+    """
+    عد الإعجابات لأي كائن (منشور أو تعليق)
+    """
+    return obj.likes.count()
+
+@register.simple_tag
+def get_comment_count(post):
+    """
+    الحصول على عدد التعليقات للمنشور
+    """
+    return post.comments.count()
+
+@register.inclusion_tag('social/components/post_card.html')
+def render_post_card(post, user):
+    """
+    عرض بطاقة المنشور
+    """
+    return {
+        'post': post,
+        'user': user,
+        'is_liked': user in post.likes.all() if user.is_authenticated else False
+    }

@@ -1,0 +1,585 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ task.title }} - المهام{% endblock %}
+
+{% block extra_css %}
+<style>
+    .task-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2.5rem 0;
+        border-radius: 0 0 20px 20px;
+        margin-bottom: 2rem;
+    }
+    .detail-card {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        margin-bottom: 2rem;
+    }
+    .priority-badge {
+        font-size: 1rem;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+    }
+    .status-badge {
+        font-size: 1rem;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+    }
+    .info-item {
+        padding: 1rem 0;
+        border-bottom: 1px solid #e9ecef;
+    }
+    .info-item:last-child {
+        border-bottom: none;
+    }
+    .assignee-card {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+        transition: all 0.3s;
+    }
+    .assignee-card:hover {
+        background: #e9ecef;
+        transform: translateX(5px);
+    }
+    .activity-item {
+        position: relative;
+        padding-left: 40px;
+        margin-bottom: 1.5rem;
+    }
+    .activity-item::before {
+        content: '';
+        position: absolute;
+        left: 15px;
+        top: 8px;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #667eea;
+    }
+    .activity-item::after {
+        content: '';
+        position: absolute;
+        left: 19px;
+        top: 20px;
+        bottom: -20px;
+        width: 2px;
+        background: #e9ecef;
+    }
+    .activity-item:last-child::after {
+        display: none;
+    }
+    .attachment-box {
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        padding: 1.5rem;
+        text-align: center;
+        transition: all 0.3s;
+    }
+    .attachment-box:hover {
+        border-color: #667eea;
+        background: #f8f9fa;
+    }
+    .comment-box {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+    .comment-form {
+        background: white;
+        border: 2px dashed #dee2e6;
+        border-radius: 10px;
+        padding: 1.5rem;
+    }
+    .progress-indicator {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: bold;
+        position: relative;
+    }
+    .progress-ring {
+        position: absolute;
+        top: 0;
+        left: 0;
+        transform: rotate(-90deg);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Task Header -->
+<div class="task-header">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb bg-transparent p-0 mb-3">
+                <li class="breadcrumb-item"><a href="{% url 'projects:list' %}" class="text-white-50">المشاريع</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'projects:detail' task.project.id %}" class="text-white-50">{{ task.project.name }}</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'projects:tasks_list' task.project.id %}" class="text-white-50">المهام</a></li>
+                <li class="breadcrumb-item active text-white" aria-current="page">{{ task.title|truncatewords:3 }}</li>
+            </ol>
+        </nav>
+        
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-6 fw-bold mb-3">{{ task.title }}</h1>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="badge priority-badge 
+                        {% if task.priority == 'critical' %}bg-danger
+                        {% elif task.priority == 'high' %}bg-orange
+                        {% elif task.priority == 'medium' %}bg-warning
+                        {% else %}bg-success{% endif %}">
+                        <i class="fas fa-flag me-1"></i> {{ task.get_priority_display }}
+                    </span>
+                    <span class="badge status-badge 
+                        {% if task.status == 'completed' %}bg-success
+                        {% elif task.status == 'in_progress' %}bg-primary
+                        {% elif task.status == 'cancelled' %}bg-danger
+                        {% else %}bg-secondary{% endif %}">
+                        <i class="fas fa-tasks me-1"></i> {{ task.get_status_display }}
+                    </span>
+                    <span class="text-white-75">
+                        <i class="far fa-clock"></i> 
+                        استحقاق: {{ task.due_date|date:"j F Y - g:i A" }}
+                    </span>
+                </div>
+            </div>
+            <div class="col-md-4 text-end">
+                {% if user.is_authenticated %}
+                <div class="btn-group" role="group">
+                    <a href="{% url 'projects:task_edit' task.id %}" class="btn btn-light">
+                        <i class="fas fa-edit"></i> تعديل
+                    </a>
+                    {% if task.status != 'completed' %}
+                    <button onclick="markAsComplete()" class="btn btn-success">
+                        <i class="fas fa-check"></i> إكمال
+                    </button>
+                    {% endif %}
+                    <button onclick="deleteTask()" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> حذف
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-md-8">
+            <!-- Task Description -->
+            <div class="detail-card">
+                <h5 class="mb-3">
+                    <i class="fas fa-align-left text-primary"></i> وصف المهمة
+                </h5>
+                <p class="text-muted">{{ task.description|linebreaks }}</p>
+            </div>
+
+            <!-- Task Progress -->
+            {% if task.status == 'in_progress' %}
+            <div class="detail-card">
+                <h5 class="mb-3">
+                    <i class="fas fa-chart-line text-primary"></i> التقدم
+                </h5>
+                <div class="row align-items-center">
+                    <div class="col-md-3 text-center">
+                        <div class="progress-indicator 
+                            {% if task.status == 'completed' %}bg-success text-white
+                            {% elif task.status == 'in_progress' %}bg-warning text-white
+                            {% else %}bg-light{% endif %}">
+                            {% if task.status == 'completed' %}
+                                100%
+                            {% elif task.status == 'in_progress' %}
+                                50%
+                            {% else %}
+                                0%
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="col-md-9">
+                        <div class="progress mb-3" style="height: 25px;">
+                            <div class="progress-bar 
+                                {% if task.status == 'completed' %}bg-success
+                                {% elif task.status == 'in_progress' %}bg-warning
+                                {% else %}bg-secondary{% endif %}" 
+                                style="width: {% if task.status == 'completed' %}100{% elif task.status == 'in_progress' %}50{% else %}0{% endif %}%">
+                                {% if task.status == 'completed' %}مكتملة{% elif task.status == 'in_progress' %}قيد التنفيذ{% else %}لم تبدأ{% endif %}
+                            </div>
+                        </div>
+                        <p class="text-muted mb-0">
+                            {% if task.status == 'completed' %}
+                                تم إكمال هذه المهمة في {{ task.completed_at|date:"j F Y" }}
+                            {% elif task.status == 'in_progress' %}
+                                هذه المهمة قيد التنفيذ حالياً
+                            {% else %}
+                                لم يتم البدء في هذه المهمة بعد
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Attachments -->
+            {% if task.attachments %}
+            <div class="detail-card">
+                <h5 class="mb-3">
+                    <i class="fas fa-paperclip text-primary"></i> المرفقات
+                </h5>
+                <div class="attachment-box">
+                    <i class="fas fa-file fa-3x text-muted mb-3"></i>
+                    <h6>{{ task.attachments.name|slice:"10:" }}</h6>
+                    <p class="text-muted small mb-3">
+                        حجم الملف: {{ task.attachments.size|filesizeformat }}
+                    </p>
+                    <a href="{{ task.attachments.url }}" class="btn btn-primary" target="_blank">
+                        <i class="fas fa-download"></i> تحميل الملف
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Activity Timeline -->
+            <div class="detail-card">
+                <h5 class="mb-4">
+                    <i class="fas fa-history text-primary"></i> سجل النشاط
+                </h5>
+                <div class="activity-timeline">
+                    {% if task.completed_at %}
+                    <div class="activity-item">
+                        <h6 class="mb-1">تم إكمال المهمة</h6>
+                        <p class="text-muted small mb-0">
+                            {{ task.completed_at|date:"j F Y - g:i A" }}
+                        </p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if task.updated_at != task.created_at %}
+                    <div class="activity-item">
+                        <h6 class="mb-1">تم تحديث المهمة</h6>
+                        <p class="text-muted small mb-0">
+                            {{ task.updated_at|date:"j F Y - g:i A" }}
+                        </p>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="activity-item">
+                        <h6 class="mb-1">تم إنشاء المهمة</h6>
+                        <p class="text-muted small mb-0">
+                            {{ task.created_at|date:"j F Y - g:i A" }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Comments Section -->
+            <div class="detail-card">
+                <h5 class="mb-4">
+                    <i class="fas fa-comments text-primary"></i> التعليقات
+                </h5>
+                
+                <!-- Add Comment Form -->
+                {% if user.is_authenticated %}
+                <div class="comment-form mb-4">
+                    <form id="commentForm">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <textarea class="form-control" rows="3" 
+                                      placeholder="اكتب تعليقك هنا..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> إرسال التعليق
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+                
+                <!-- Comments List -->
+                <div class="comments-list">
+                    <p class="text-muted text-center py-3">
+                        لا توجد تعليقات حتى الآن
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-md-4">
+            <!-- Task Info -->
+            <div class="detail-card">
+                <h5 class="mb-3">
+                    <i class="fas fa-info-circle text-primary"></i> معلومات المهمة
+                </h5>
+                
+                <div class="info-item">
+                    <small class="text-muted d-block mb-1">المشروع</small>
+                    <a href="{% url 'projects:detail' task.project.id %}" class="text-decoration-none">
+                        <strong>{{ task.project.name }}</strong>
+                    </a>
+                </div>
+                
+                <div class="info-item">
+                    <small class="text-muted d-block mb-1">تاريخ الإنشاء</small>
+                    <strong>{{ task.created_at|date:"j F Y" }}</strong>
+                </div>
+                
+                <div class="info-item">
+                    <small class="text-muted d-block mb-1">تاريخ الاستحقاق</small>
+                    <strong class="{% if task.due_date < now and task.status != 'completed' %}text-danger{% endif %}">
+                        {{ task.due_date|date:"j F Y - g:i A" }}
+                    </strong>
+                    {% if task.due_date < now and task.status != 'completed' %}
+                    <span class="badge bg-danger ms-2">متأخرة</span>
+                    {% endif %}
+                </div>
+                
+                {% if task.completed_at %}
+                <div class="info-item">
+                    <small class="text-muted d-block mb-1">تاريخ الإكمال</small>
+                    <strong>{{ task.completed_at|date:"j F Y - g:i A" }}</strong>
+                </div>
+                {% endif %}
+                
+                <div class="info-item">
+                    <small class="text-muted d-block mb-1">الأولوية</small>
+                    <span class="badge 
+                        {% if task.priority == 'critical' %}bg-danger
+                        {% elif task.priority == 'high' %}bg-orange
+                        {% elif task.priority == 'medium' %}bg-warning
+                        {% else %}bg-success{% endif %}">
+                        {{ task.get_priority_display }}
+                    </span>
+                </div>
+                
+                <div class="info-item">
+                    <small class="text-muted d-block mb-1">الحالة</small>
+                    <span class="badge 
+                        {% if task.status == 'completed' %}bg-success
+                        {% elif task.status == 'in_progress' %}bg-primary
+                        {% elif task.status == 'cancelled' %}bg-danger
+                        {% else %}bg-secondary{% endif %}">
+                        {{ task.get_status_display }}
+                    </span>
+                </div>
+                
+                <div class="info-item">
+                    <small class="text-muted d-block mb-1">معرف المهمة</small>
+                    <strong>#{{ task.id }}</strong>
+                </div>
+            </div>
+
+            <!-- Assigned To -->
+            <div class="detail-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users text-primary"></i> المسند إليهم
+                    </h5>
+                    {% if user.is_authenticated %}
+                    <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#assignModal">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                    {% endif %}
+                </div>
+                
+                {% for assignee in task.assigned_to.all %}
+                <div class="assignee-card">
+                    <img src="https://ui-avatars.com/api/?name={{ assignee.get_full_name|default:assignee.username }}&background=random&color=fff&size=40" 
+                         class="rounded-circle me-3" 
+                         alt="{{ assignee.get_full_name|default:assignee.username }}">
+                    <div class="flex-grow-1">
+                        <h6 class="mb-0">{{ assignee.get_full_name|default:assignee.username }}</h6>
+                        <small class="text-muted">{{ assignee.email }}</small>
+                    </div>
+                    {% if user.is_authenticated %}
+                    <button class="btn btn-sm btn-outline-danger" onclick="removeAssignee({{ assignee.id }})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p class="text-muted text-center py-3">
+                    <i class="fas fa-user-slash fa-2x mb-2"></i><br>
+                    لم يتم تعيين أي شخص
+                </p>
+                {% endfor %}
+            </div>
+
+            <!-- Quick Actions -->
+            {% if user.is_authenticated %}
+            <div class="detail-card">
+                <h5 class="mb-3">
+                    <i class="fas fa-bolt text-primary"></i> إجراءات سريعة
+                </h5>
+                <div class="d-grid gap-2">
+                    {% if task.status == 'pending' %}
+                    <button class="btn btn-outline-primary" onclick="updateStatus('in_progress')">
+                        <i class="fas fa-play"></i> بدء العمل
+                    </button>
+                    {% endif %}
+                    
+                    {% if task.status == 'in_progress' %}
+                    <button class="btn btn-outline-warning" onclick="updateStatus('pending')">
+                        <i class="fas fa-pause"></i> إيقاف مؤقت
+                    </button>
+                    {% endif %}
+                    
+                    {% if task.status != 'completed' %}
+                    <button class="btn btn-outline-success" onclick="updateStatus('completed')">
+                        <i class="fas fa-check"></i> تعيين كمكتملة
+                    </button>
+                    {% endif %}
+                    
+                    {% if task.status != 'cancelled' %}
+                    <button class="btn btn-outline-danger" onclick="updateStatus('cancelled')">
+                        <i class="fas fa-ban"></i> إلغاء المهمة
+                    </button>
+                    {% endif %}
+                    
+                    <a href="{% url 'projects:task_edit' task.id %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-edit"></i> تعديل التفاصيل
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Assign Modal -->
+{% if user.is_authenticated %}
+<div class="modal fade" id="assignModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">تعيين المهمة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="assignForm">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">اختر الأعضاء</label>
+                        <select class="form-select" multiple size="5" name="user_ids">
+                            {% for member in task.project.team_members.all %}
+                                {% if member not in task.assigned_to.all %}
+                                <option value="{{ member.id }}">
+                                    {{ member.get_full_name|default:member.username }}
+                                </option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">اضغط Ctrl للاختيار المتعدد</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-primary" onclick="assignTask()">تعيين</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+{% if user.is_authenticated %}
+function markAsComplete() {
+    if (!confirm('هل أنت متأكد من إكمال هذه المهمة؟')) return;
+    updateStatus('completed');
+}
+
+function updateStatus(status) {
+    const url = `/projects/task/{{ task.id }}/`;
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ status: status })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message || 'حدث خطأ');
+        }
+    });
+}
+
+function deleteTask() {
+    if (!confirm('هل أنت متأكد من حذف هذه المهمة؟ لا يمكن التراجع عن هذا الإجراء.')) return;
+    
+    const url = `/projects/task/{{ task.id }}/delete/`;
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = "{% url 'projects:tasks_list' task.project.id %}";
+        } else {
+            alert(data.message || 'حدث خطأ في حذف المهمة');
+        }
+    });
+}
+
+function assignTask() {
+    const form = document.getElementById('assignForm');
+    const formData = new FormData(form);
+    const userIds = Array.from(form.user_ids.selectedOptions).map(option => option.value);
+    
+    fetch(`/projects/task/{{ task.id }}/assign/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}',
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ user_ids: userIds })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert(data.message || 'حدث خطأ');
+        }
+    });
+}
+
+function removeAssignee(userId) {
+    if (!confirm('هل أنت متأكد من إزالة هذا الشخص من المهمة؟')) return;
+    
+    // Implementation for removing assignee
+    console.log('Remove assignee:', userId);
+}
+
+// Comment Form
+document.getElementById('commentForm')?.addEventListener('submit', function(e) {
+    e.preventDefault();
+    // Implementation for adding comments
+    alert('سيتم إضافة نظام التعليقات قريباً');
+});
+{% endif %}
+</script>
+{% endblock %}

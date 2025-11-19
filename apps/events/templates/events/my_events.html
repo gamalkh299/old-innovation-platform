@@ -1,0 +1,721 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}فعالياتي - منصة الابتكار{% endblock %}
+
+{% block extra_css %}
+<style>
+    .events-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 40px 0;
+        color: white;
+        border-radius: 0 0 30px 30px;
+        margin-bottom: 30px;
+    }
+
+    .stats-card {
+        background: white;
+        padding: 25px;
+        border-radius: 15px;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+        text-align: center;
+        transition: all 0.3s ease;
+        height: 100%;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+    }
+
+    .stats-card i {
+        font-size: 3rem;
+        margin-bottom: 15px;
+    }
+
+    .stats-card h3 {
+        font-size: 2.5rem;
+        font-weight: bold;
+        margin: 10px 0;
+    }
+
+    .event-card {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+        margin-bottom: 20px;
+    }
+
+    .event-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+    }
+
+    .event-header-img {
+        height: 150px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+    .event-header-img.workshop {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .event-header-img.seminar {
+        background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+    }
+
+    .event-header-img.hackathon {
+        background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    }
+
+    .event-header-img.competition {
+        background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+    }
+
+    .event-header-img.training {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+
+    .event-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 5px 12px;
+        background: rgba(255,255,255,0.9);
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .event-status {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        color: white;
+    }
+
+    .event-status.upcoming {
+        background: rgba(40, 167, 69, 0.9);
+    }
+
+    .event-status.ongoing {
+        background: rgba(0, 123, 255, 0.9);
+    }
+
+    .event-status.past {
+        background: rgba(108, 117, 125, 0.9);
+    }
+
+    .event-card-body {
+        padding: 20px;
+    }
+
+    .event-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 15px;
+        padding-top: 15px;
+        border-top: 1px solid #f0f0f0;
+    }
+
+    .event-info-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 14px;
+        color: #6c757d;
+    }
+
+    .event-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+    }
+
+    .event-actions .btn {
+        flex: 1;
+        font-size: 14px;
+        padding: 8px 15px;
+        border-radius: 8px;
+    }
+
+    .nav-pills .nav-link {
+        border-radius: 25px;
+        padding: 10px 25px;
+        margin: 0 5px;
+        background: #f8f9fa;
+        color: #495057;
+        transition: all 0.3s ease;
+    }
+
+    .nav-pills .nav-link.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .nav-pills .nav-link:hover:not(.active) {
+        background: #e9ecef;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: #f8f9fa;
+        border-radius: 15px;
+    }
+
+    .empty-state i {
+        font-size: 5rem;
+        color: #dee2e6;
+        margin-bottom: 20px;
+    }
+
+    .empty-state h4 {
+        color: #6c757d;
+        margin-bottom: 10px;
+    }
+
+    .empty-state p {
+        color: #adb5bd;
+        margin-bottom: 20px;
+    }
+
+    .progress-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+
+    .progress-info {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+
+    .progress {
+        height: 8px;
+        border-radius: 4px;
+    }
+
+    .filter-section {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 25px;
+    }
+
+    .filter-btn {
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 14px;
+        margin: 2px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header Section -->
+<div class="events-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-5 mb-2">
+                    <i class="fas fa-calendar-check"></i> فعالياتي
+                </h1>
+                <p class="lead mb-0">إدارة الفعاليات التي تنظمها والتي تشارك فيها</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{% url 'events:create' %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-plus-circle"></i> إنشاء فعالية جديدة
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stats-card">
+                <i class="fas fa-calendar-alt text-primary"></i>
+                <h3>{{ organized_events.count|default:0 }}</h3>
+                <p class="text-muted mb-0">فعالية أنظمها</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stats-card">
+                <i class="fas fa-user-check text-success"></i>
+                <h3>{{ participating_events.count|default:0 }}</h3>
+                <p class="text-muted mb-0">فعالية أشارك فيها</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stats-card">
+                <i class="fas fa-clock text-warning"></i>
+                <h3>{{ upcoming_count|default:0 }}</h3>
+                <p class="text-muted mb-0">فعالية قادمة</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stats-card">
+                <i class="fas fa-certificate text-info"></i>
+                <h3>{{ certificates_count|default:0 }}</h3>
+                <p class="text-muted mb-0">شهادة حصلت عليها</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills justify-content-center mb-4" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link active" data-bs-toggle="tab" href="#organized">
+                <i class="fas fa-user-tie"></i> الفعاليات التي أنظمها
+                {% if organized_events.count > 0 %}
+                    <span class="badge bg-danger ms-1">{{ organized_events.count }}</span>
+                {% endif %}
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#participating">
+                <i class="fas fa-user-friends"></i> الفعاليات التي أشارك فيها
+                {% if participating_events.count > 0 %}
+                    <span class="badge bg-success ms-1">{{ participating_events.count }}</span>
+                {% endif %}
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" data-bs-toggle="tab" href="#past">
+                <i class="fas fa-history"></i> الفعاليات السابقة
+            </a>
+        </li>
+    </ul>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- Organized Events Tab -->
+        <div class="tab-pane fade show active" id="organized">
+            {% if organized_events %}
+                <!-- Filter Section -->
+                <div class="filter-section">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-2">تصفية حسب الحالة:</h5>
+                            <div class="btn-group" role="group">
+                                <button class="btn btn-outline-primary filter-btn active" data-filter="all">
+                                    الكل
+                                </button>
+                                <button class="btn btn-outline-success filter-btn" data-filter="upcoming">
+                                    القادمة
+                                </button>
+                                <button class="btn btn-outline-info filter-btn" data-filter="ongoing">
+                                    الجارية
+                                </button>
+                                <button class="btn btn-outline-secondary filter-btn" data-filter="past">
+                                    المنتهية
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <button class="btn btn-outline-primary" onclick="exportEvents()">
+                                <i class="fas fa-download"></i> تصدير القائمة
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    {% for event in organized_events %}
+                        <div class="col-lg-6 mb-4">
+                            <div class="event-card" data-status="{% if event.is_upcoming %}upcoming{% elif event.is_ongoing %}ongoing{% else %}past{% endif %}">
+                                <div class="event-header-img {{ event.event_type }}">
+                                    {% if event.banner %}
+                                        <img src="{{ event.banner.url }}" alt="{{ event.title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                    {% else %}
+                                        <i class="fas fa-calendar-alt fa-3x text-white"></i>
+                                    {% endif %}
+
+                                    <span class="event-badge">
+                                        <i class="fas fa-crown text-warning"></i> منظم
+                                    </span>
+
+                                    {% if event.is_upcoming %}
+                                        <span class="event-status upcoming">قادمة</span>
+                                    {% elif event.is_ongoing %}
+                                        <span class="event-status ongoing">جارية الآن</span>
+                                    {% else %}
+                                        <span class="event-status past">انتهت</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="event-card-body">
+                                    <h5 class="mb-2">{{ event.title }}</h5>
+                                    <p class="text-muted small mb-3">{{ event.description|truncatechars:100 }}</p>
+
+                                    <!-- Progress for participants -->
+                                    {% if event.max_participants %}
+                                        <div class="progress-card p-0 mb-3">
+                                            <div class="progress-info">
+                                                <small>المشاركون</small>
+                                                <small>{{ event.participant_count }}/{{ event.max_participants }}</small>
+                                            </div>
+                                            <div class="progress">
+                                                <div class="progress-bar {% if event.completion_percentage >= 90 %}bg-danger{% elif event.completion_percentage >= 70 %}bg-warning{% else %}bg-success{% endif %}"
+                                                     style="width: {{ event.completion_percentage }}%"></div>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+
+                                    <div class="event-info">
+                                        <div class="event-info-item">
+                                            <i class="fas fa-calendar"></i>
+                                            {{ event.start_date|date:"j M Y" }}
+                                        </div>
+                                        <div class="event-info-item">
+                                            <i class="fas fa-clock"></i>
+                                            {{ event.start_date|date:"g:i A" }}
+                                        </div>
+                                        <div class="event-info-item">
+                                            <i class="fas fa-users"></i>
+                                            {{ event.participant_count }} مشارك
+                                        </div>
+                                    </div>
+
+                                    <div class="event-actions">
+                                        <a href="{% url 'events:detail' event.id %}" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-eye"></i> عرض
+                                        </a>
+                                        <a href="{% url 'events:edit' event.id %}" class="btn btn-warning btn-sm">
+                                            <i class="fas fa-edit"></i> تعديل
+                                        </a>
+                                        <a href="{% url 'events:participants' event.id %}" class="btn btn-info btn-sm">
+                                            <i class="fas fa-users"></i> المشاركون
+                                        </a>
+                                        {% if event.is_past %}
+                                            <a href="{% url 'events:certificates' event.id %}" class="btn btn-success btn-sm">
+                                                <i class="fas fa-certificate"></i> الشهادات
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-calendar-plus"></i>
+                    <h4>لم تقم بإنشاء أي فعاليات بعد</h4>
+                    <p>ابدأ بإنشاء فعاليتك الأولى وشارك معرفتك مع المجتمع</p>
+                    <a href="{% url 'events:create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> إنشاء فعالية جديدة
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Participating Events Tab -->
+        <div class="tab-pane fade" id="participating">
+            {% if participating_events %}
+                <div class="row">
+                    {% for event in participating_events %}
+                        <div class="col-lg-6 mb-4">
+                            <div class="event-card">
+                                <div class="event-header-img {{ event.event_type }}">
+                                    {% if event.banner %}
+                                        <img src="{{ event.banner.url }}" alt="{{ event.title }}" style="width: 100%; height: 100%; object-fit: cover;">
+                                    {% else %}
+                                        <i class="fas fa-calendar-check fa-3x text-white"></i>
+                                    {% endif %}
+
+                                    <span class="event-badge">
+                                        <i class="fas fa-user-check text-success"></i> مشارك
+                                    </span>
+
+                                    {% if event.is_upcoming %}
+                                        <span class="event-status upcoming">قادمة</span>
+                                    {% elif event.is_ongoing %}
+                                        <span class="event-status ongoing">جارية الآن</span>
+                                    {% else %}
+                                        <span class="event-status past">انتهت</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="event-card-body">
+                                    <h5 class="mb-2">{{ event.title }}</h5>
+                                    <p class="text-muted small mb-3">{{ event.description|truncatechars:100 }}</p>
+
+                                    <div class="event-info">
+                                        <div class="event-info-item">
+                                            <i class="fas fa-calendar"></i>
+                                            {{ event.start_date|date:"j M Y" }}
+                                        </div>
+                                        <div class="event-info-item">
+                                            <i class="fas fa-map-marker-alt"></i>
+                                            {{ event.location|truncatechars:20 }}
+                                        </div>
+                                        <div class="event-info-item">
+                                            <i class="fas fa-user"></i>
+                                            {{ event.organizer.get_full_name|default:event.organizer.username }}
+                                        </div>
+                                    </div>
+
+                                    <div class="event-actions">
+                                        <a href="{% url 'events:detail' event.id %}" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-info-circle"></i> التفاصيل
+                                        </a>
+                                        {% if event.is_upcoming %}
+                                            <button class="btn btn-danger btn-sm" onclick="leaveEvent({{ event.id }})">
+                                                <i class="fas fa-user-minus"></i> إلغاء التسجيل
+                                            </button>
+                                        {% endif %}
+                                        {% if event.is_past %}
+                                            <a href="{% url 'events:certificate' event.id %}" class="btn btn-success btn-sm">
+                                                <i class="fas fa-certificate"></i> الشهادة
+                                            </a>
+                                            <a href="{% url 'events:feedback' event.id %}" class="btn btn-info btn-sm">
+                                                <i class="fas fa-star"></i> تقييم
+                                            </a>
+                                        {% endif %}
+                                        {% if event.is_ongoing %}
+                                            {% if event.location|lower|slice:":4" == "http" or "zoom" in event.location|lower %}
+                                                <a href="{{ event.location }}" target="_blank" class="btn btn-success btn-sm">
+                                                    <i class="fas fa-video"></i> انضم الآن
+                                                </a>
+                                            {% else %}
+                                                <button class="btn btn-success btn-sm" onclick="checkIn({{ event.id }})">
+                                                    <i class="fas fa-check-circle"></i> تسجيل حضور
+                                                </button>
+                                            {% endif %}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    <i class="fas fa-user-plus"></i>
+                    <h4>لم تسجل في أي فعاليات بعد</h4>
+                    <p>استكشف الفعاليات المتاحة وابدأ رحلة التعلم</p>
+                    <a href="{% url 'events:list' %}" class="btn btn-primary">
+                        <i class="fas fa-search"></i> استكشف الفعاليات
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Past Events Tab -->
+        <div class="tab-pane fade" id="past">
+            {% with past_organized=organized_events|dictsort:"-end_date" past_participated=participating_events|dictsort:"-end_date" %}
+                {% if past_organized or past_participated %}
+                    <div class="row">
+                        {% for event in past_organized %}
+                            {% if event.is_past %}
+                                <div class="col-lg-6 mb-4">
+                                    <div class="event-card" style="opacity: 0.9;">
+                                        <div class="event-header-img" style="background: #6c757d;">
+                                            {% if event.banner %}
+                                                <img src="{{ event.banner.url }}" alt="{{ event.title }}" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.7;">
+                                            {% else %}
+                                                <i class="fas fa-history fa-3x text-white"></i>
+                                            {% endif %}
+
+                                            <span class="event-badge">
+                                                <i class="fas fa-crown text-warning"></i> منظم
+                                            </span>
+                                            <span class="event-status past">انتهت</span>
+                                        </div>
+
+                                        <div class="event-card-body">
+                                            <h5 class="mb-2">{{ event.title }}</h5>
+                                            <p class="text-muted small mb-3">
+                                                انتهت في {{ event.end_date|date:"j F Y" }}
+                                            </p>
+
+                                            <div class="event-info">
+                                                <div class="event-info-item">
+                                                    <i class="fas fa-users"></i>
+                                                    {{ event.participant_count }} مشارك
+                                                </div>
+                                                <div class="event-info-item">
+                                                    <i class="fas fa-star text-warning"></i>
+                                                    4.5/5 تقييم
+                                                </div>
+                                            </div>
+
+                                            <div class="event-actions">
+                                                <a href="{% url 'events:detail' event.id %}" class="btn btn-secondary btn-sm">
+                                                    <i class="fas fa-eye"></i> عرض
+                                                </a>
+                                                <a href="{% url 'events:certificates' event.id %}" class="btn btn-success btn-sm">
+                                                    <i class="fas fa-certificate"></i> الشهادات
+                                                </a>
+                                                <a href="{% url 'events:reviews' event.id %}" class="btn btn-info btn-sm">
+                                                    <i class="fas fa-comments"></i> التقييمات
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% for event in past_participated %}
+                            {% if event.is_past %}
+                                <div class="col-lg-6 mb-4">
+                                    <div class="event-card" style="opacity: 0.9;">
+                                        <div class="event-header-img" style="background: #6c757d;">
+                                            {% if event.banner %}
+                                                <img src="{{ event.banner.url }}" alt="{{ event.title }}" style="width: 100%; height: 100%; object-fit: cover; opacity: 0.7;">
+                                            {% else %}
+                                                <i class="fas fa-check-circle fa-3x text-white"></i>
+                                            {% endif %}
+
+                                            <span class="event-badge">
+                                                <i class="fas fa-user-check text-success"></i> حضرت
+                                            </span>
+                                            <span class="event-status past">انتهت</span>
+                                        </div>
+
+                                        <div class="event-card-body">
+                                            <h5 class="mb-2">{{ event.title }}</h5>
+                                            <p class="text-muted small mb-3">
+                                                حضرت في {{ event.end_date|date:"j F Y" }}
+                                            </p>
+
+                                            <div class="event-actions">
+                                                <a href="{% url 'events:detail' event.id %}" class="btn btn-secondary btn-sm">
+                                                    <i class="fas fa-eye"></i> عرض
+                                                </a>
+                                                <a href="{% url 'events:certificate' event.id %}" class="btn btn-success btn-sm">
+                                                    <i class="fas fa-certificate"></i> شهادتي
+                                                </a>
+                                                <a href="{% url 'events:feedback' event.id %}" class="btn btn-info btn-sm">
+                                                    <i class="fas fa-star"></i> تقييم
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        <i class="fas fa-history"></i>
+                        <h4>لا توجد فعاليات سابقة</h4>
+                        <p>ستظهر هنا الفعاليات التي انتهت</p>
+                    </div>
+                {% endif %}
+            {% endwith %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Filter events by status
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            // Update active button
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+
+            // Filter events
+            const filter = this.dataset.filter;
+            const events = document.querySelectorAll('.event-card');
+
+            events.forEach(event => {
+                if (filter === 'all' || event.dataset.status === filter) {
+                    event.parentElement.style.display = 'block';
+                } else {
+                    event.parentElement.style.display = 'none';
+                }
+            });
+        });
+    });
+
+    // Leave event function
+    function leaveEvent(eventId) {
+        if (!confirm('هل أنت متأكد من إلغاء التسجيل في هذه الفعالية؟')) {
+            return;
+        }
+
+        fetch(`/events/${eventId}/leave/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'left') {
+                alert('تم إلغاء التسجيل بنجاح');
+                location.reload();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('حدث خطأ في إلغاء التسجيل');
+        });
+    }
+
+    // Check in to event
+    function checkIn(eventId) {
+        fetch(`/events/${eventId}/check-in/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'checked_in') {
+                alert('تم تسجيل حضورك بنجاح!');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('حدث خطأ في تسجيل الحضور');
+        });
+    }
+
+    // Export events
+    function exportEvents() {
+        window.location.href = "{% url 'events:export' %}";
+    }
+
+    // Get CSRF cookie
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,464 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}الإنجازات - منصة الابتكار المؤسسي{% endblock %}
+
+{% block extra_css %}
+<style>
+    .achievements-header {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        border-radius: 20px;
+        padding: 40px;
+        color: white;
+        margin-bottom: 30px;
+    }
+    .achievement-item {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        transition: all 0.3s;
+        border-right: 5px solid transparent;
+    }
+    .achievement-item:hover {
+        transform: translateX(10px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+    .achievement-item.post_created { border-right-color: #007bff; }
+    .achievement-item.idea_submitted { border-right-color: #28a745; }
+    .achievement-item.project_completed { border-right-color: #ffc107; }
+    .achievement-item.event_attended { border-right-color: #17a2b8; }
+    .achievement-item.comment_made { border-right-color: #6610f2; }
+    .achievement-item.badge_earned { border-right-color: #e83e8c; }
+
+    .achievement-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: white;
+    }
+    .icon-post { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .icon-idea { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); }
+    .icon-project { background: linear-gradient(135deg, #fa709a 0%, #fee140 100%); }
+    .icon-event { background: linear-gradient(135deg, #30cfd0 0%, #330867 100%); }
+    .icon-comment { background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); }
+    .icon-badge { background: linear-gradient(135deg, #ffd89b 0%, #19547b 100%); }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    .stat-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+    .timeline-line {
+        position: absolute;
+        right: 39px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: #e9ecef;
+    }
+    .timeline-item {
+        position: relative;
+        padding-right: 60px;
+        margin-bottom: 30px;
+    }
+    .timeline-dot {
+        position: absolute;
+        right: 30px;
+        top: 5px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: white;
+        border: 3px solid #667eea;
+    }
+    .filter-buttons {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 30px;
+    }
+    .filter-btn {
+        padding: 8px 20px;
+        border-radius: 25px;
+        border: 2px solid #667eea;
+        background: white;
+        color: #667eea;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .filter-btn.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-color: transparent;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="achievements-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-4 mb-3">
+                    <i class="fas fa-star"></i> الإنجازات
+                </h1>
+                <p class="lead mb-0">
+                    {% if my_achievements %}
+                        سجل إنجازاتك ونشاطاتك على المنصة
+                    {% else %}
+                        تتبع جميع الإنجازات والنشاطات على المنصة
+                    {% endif %}
+                </p>
+            </div>
+            <div class="col-md-4 text-center">
+                {% if user.is_authenticated %}
+                <div class="bg-white text-dark rounded p-3">
+                    <h2 class="mb-0">{{ total_points|default:"450" }}</h2>
+                    <p class="mb-0">مجموع النقاط</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    {% if my_achievements and user.is_authenticated %}
+    <div class="stats-grid">
+        <div class="stat-card">
+            <i class="fas fa-fire text-danger mb-2" style="font-size: 2rem;"></i>
+            <div class="stat-number">{{ streak_days|default:"7" }}</div>
+            <p class="text-muted mb-0">أيام متتالية</p>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-trophy text-warning mb-2" style="font-size: 2rem;"></i>
+            <div class="stat-number">{{ total_achievements|default:"23" }}</div>
+            <p class="text-muted mb-0">إنجاز</p>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-lightbulb text-success mb-2" style="font-size: 2rem;"></i>
+            <div class="stat-number">{{ ideas_count|default:"5" }}</div>
+            <p class="text-muted mb-0">فكرة مقدمة</p>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-project-diagram text-info mb-2" style="font-size: 2rem;"></i>
+            <div class="stat-number">{{ projects_count|default:"2" }}</div>
+            <p class="text-muted mb-0">مشروع مكتمل</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Filter Buttons -->
+    <div class="filter-buttons">
+        <button class="filter-btn active" data-filter="all">
+            <i class="fas fa-list"></i> جميع الإنجازات
+        </button>
+        <button class="filter-btn" data-filter="post_created">
+            <i class="fas fa-edit"></i> المنشورات
+        </button>
+        <button class="filter-btn" data-filter="idea_submitted">
+            <i class="fas fa-lightbulb"></i> الأفكار
+        </button>
+        <button class="filter-btn" data-filter="project_completed">
+            <i class="fas fa-project-diagram"></i> المشاريع
+        </button>
+        <button class="filter-btn" data-filter="event_attended">
+            <i class="fas fa-calendar"></i> الفعاليات
+        </button>
+        <button class="filter-btn" data-filter="comment_made">
+            <i class="fas fa-comment"></i> التعليقات
+        </button>
+        <button class="filter-btn" data-filter="badge_earned">
+            <i class="fas fa-award"></i> الشارات
+        </button>
+    </div>
+
+    <!-- Achievements Timeline -->
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="position-relative">
+                <div class="timeline-line"></div>
+
+                <!-- Today's Achievements -->
+                <h5 class="mb-4">اليوم</h5>
+
+                <div class="timeline-item achievement-item idea_submitted" data-type="idea_submitted">
+                    <div class="timeline-dot"></div>
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <div class="achievement-icon icon-idea">
+                                <i class="fas fa-lightbulb"></i>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <h6 class="mb-1">تقديم فكرة جديدة</h6>
+                            <p class="text-muted mb-1">قدمت فكرة "تطوير نظام إدارة الموارد"</p>
+                            <small class="text-muted">منذ ساعتين</small>
+                        </div>
+                        <div class="col-auto">
+                            <span class="badge bg-success rounded-pill">+50 نقطة</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-item achievement-item comment_made" data-type="comment_made">
+                    <div class="timeline-dot"></div>
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <div class="achievement-icon icon-comment">
+                                <i class="fas fa-comment"></i>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <h6 class="mb-1">كتابة تعليق</h6>
+                            <p class="text-muted mb-1">علقت على فكرة "الذكاء الاصطناعي في خدمة العملاء"</p>
+                            <small class="text-muted">منذ 4 ساعات</small>
+                        </div>
+                        <div class="col-auto">
+                            <span class="badge bg-primary rounded-pill">+10 نقاط</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Yesterday's Achievements -->
+                <h5 class="mb-4 mt-5">أمس</h5>
+
+                <div class="timeline-item achievement-item event_attended" data-type="event_attended">
+                    <div class="timeline-dot"></div>
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <div class="achievement-icon icon-event">
+                                <i class="fas fa-calendar-check"></i>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <h6 class="mb-1">حضور فعالية</h6>
+                            <p class="text-muted mb-1">حضرت ورشة عمل "الابتكار في العصر الرقمي"</p>
+                            <small class="text-muted">أمس في 3:00 م</small>
+                        </div>
+                        <div class="col-auto">
+                            <span class="badge bg-info rounded-pill">+30 نقاط</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-item achievement-item badge_earned" data-type="badge_earned">
+                    <div class="timeline-dot"></div>
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <div class="achievement-icon icon-badge">
+                                <i class="fas fa-award"></i>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <h6 class="mb-1">كسب شارة</h6>
+                            <p class="text-muted mb-1">حصلت على شارة "المبتكر" الفضية</p>
+                            <small class="text-muted">أمس في 10:00 ص</small>
+                        </div>
+                        <div class="col-auto">
+                            <span class="badge bg-warning text-dark rounded-pill">+100 نقطة</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- This Week -->
+                <h5 class="mb-4 mt-5">هذا الأسبوع</h5>
+
+                <div class="timeline-item achievement-item project_completed" data-type="project_completed">
+                    <div class="timeline-dot"></div>
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <div class="achievement-icon icon-project">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <h6 class="mb-1">إكمال مشروع</h6>
+                            <p class="text-muted mb-1">أكملت مشروع "تحسين تجربة المستخدم"</p>
+                            <small class="text-muted">منذ 3 أيام</small>
+                        </div>
+                        <div class="col-auto">
+                            <span class="badge bg-success rounded-pill">+100 نقطة</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="timeline-item achievement-item post_created" data-type="post_created">
+                    <div class="timeline-dot"></div>
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <div class="achievement-icon icon-post">
+                                <i class="fas fa-edit"></i>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <h6 class="mb-1">إنشاء منشور</h6>
+                            <p class="text-muted mb-1">نشرت في مجموعة "الابتكار التقني"</p>
+                            <small class="text-muted">منذ 5 أيام</small>
+                        </div>
+                        <div class="col-auto">
+                            <span class="badge bg-secondary rounded-pill">+20 نقطة</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Load More -->
+            <div class="text-center mt-5">
+                <button class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-down"></i> عرض المزيد
+                </button>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Achievement Summary -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-chart-pie"></i> ملخص الإنجازات
+                    </h5>
+                    <canvas id="achievementChart" width="100" height="100"></canvas>
+                </div>
+            </div>
+
+            <!-- Recent Badges -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-award"></i> آخر الشارات
+                    </h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-warning text-dark">
+                            <i class="fas fa-brain"></i> المبتكر
+                        </span>
+                        <span class="badge bg-secondary">
+                            <i class="fas fa-lightbulb"></i> صاحب الفكرة
+                        </span>
+                        <span class="badge bg-info">
+                            <i class="fas fa-users"></i> عضو نشط
+                        </span>
+                    </div>
+                    <a href="{% url 'gamification:badges' %}" class="btn btn-sm btn-outline-primary mt-3">
+                        عرض جميع الشارات
+                    </a>
+                </div>
+            </div>
+
+            <!-- Upcoming Milestones -->
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="fas fa-flag-checkered"></i> الأهداف القادمة
+                    </h5>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small>10 أفكار</small>
+                            <small>7/10</small>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" style="width: 70%"></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small>حضور 5 فعاليات</small>
+                            <small>3/5</small>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-info" style="width: 60%"></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="d-flex justify-content-between mb-1">
+                            <small>1000 نقطة</small>
+                            <small>450/1000</small>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-warning" style="width: 45%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+$(document).ready(function() {
+    // Filter achievements
+    $('.filter-btn').click(function() {
+        $('.filter-btn').removeClass('active');
+        $(this).addClass('active');
+
+        const filter = $(this).data('filter');
+        if (filter === 'all') {
+            $('.achievement-item').fadeIn();
+        } else {
+            $('.achievement-item').fadeOut();
+            $(`.achievement-item[data-type="${filter}"]`).fadeIn();
+        }
+    });
+
+    // Achievement Chart
+    const ctx = document.getElementById('achievementChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['أفكار', 'مشاريع', 'فعاليات', 'تعليقات', 'منشورات'],
+            datasets: [{
+                data: [5, 2, 3, 8, 4],
+                backgroundColor: [
+                    '#28a745',
+                    '#ffc107',
+                    '#17a2b8',
+                    '#6610f2',
+                    '#007bff'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        font: {
+                            family: 'Arial',
+                            size: 12
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

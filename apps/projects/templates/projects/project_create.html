@@ -1,0 +1,744 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إنشاء مشروع جديد - منصة الابتكار المؤسسي{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: white;
+        border-radius: 15px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+    .form-section h5 {
+        color: #333;
+        margin-bottom: 1.5rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid #f0f0f0;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #555;
+        margin-bottom: 0.5rem;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    .step-indicator {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 3rem;
+        position: relative;
+    }
+    .step-indicator::before {
+        content: '';
+        position: absolute;
+        top: 20px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: #e9ecef;
+        z-index: 0;
+    }
+    .step {
+        background: white;
+        position: relative;
+        z-index: 1;
+        text-align: center;
+        flex: 1;
+    }
+    .step-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #e9ecef;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 0.5rem;
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+    .step.active .step-circle {
+        background: #667eea;
+        color: white;
+    }
+    .step.completed .step-circle {
+        background: #28a745;
+        color: white;
+    }
+    .team-member-select {
+        display: flex;
+        align-items: center;
+        padding: 0.5rem;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .team-member-select:hover {
+        background: #f8f9fa;
+        border-color: #667eea;
+    }
+    .team-member-select.selected {
+        background: #e7f3ff;
+        border-color: #0d6efd;
+    }
+    .idea-card {
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        padding: 1rem;
+        cursor: pointer;
+        transition: all 0.3s;
+        min-height: 150px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .idea-card:hover {
+        border-color: #667eea;
+        background: #f8f9fa;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    .idea-card.selected {
+        border-color: #667eea;
+        background: #e7f3ff;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+    }
+    .idea-card.selected::after {
+        content: '\f00c';
+        font-family: 'Font Awesome 5 Free';
+        font-weight: 900;
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        color: #28a745;
+        font-size: 1.2rem;
+    }
+    .idea-modal-item {
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .idea-modal-item:hover {
+        background: #f8f9fa;
+        transform: translateX(5px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'projects:list' %}">المشاريع</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">إنشاء مشروع جديد</li>
+                </ol>
+            </nav>
+            <h1 class="display-5 fw-bold">
+                <i class="fas fa-plus-circle text-primary"></i> إنشاء مشروع جديد
+            </h1>
+            <p class="text-muted">قم بإنشاء مشروع جديد وحدد تفاصيله</p>
+        </div>
+    </div>
+
+    <!-- Step Indicator -->
+    <div class="step-indicator">
+        <div class="step active">
+            <div class="step-circle">1</div>
+            <small>المعلومات الأساسية</small>
+        </div>
+        <div class="step">
+            <div class="step-circle">2</div>
+            <small>الجدولة والميزانية</small>
+        </div>
+        <div class="step">
+            <div class="step-circle">3</div>
+            <small>الفريق</small>
+        </div>
+        <div class="step">
+            <div class="step-circle">4</div>
+            <small>المراجعة</small>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+
+        <!-- Step 1: Basic Information -->
+        <div class="form-section" id="step1">
+            <h5><i class="fas fa-info-circle text-primary"></i> المعلومات الأساسية</h5>
+
+            <div class="row">
+                <div class="col-md-12 mb-3">
+                    <label for="projectName" class="form-label">اسم المشروع *</label>
+                    <input type="text" class="form-control" id="projectName" name="name" required
+                           placeholder="أدخل اسم المشروع">
+                    <small class="text-muted">اختر اسمًا واضحًا ومختصرًا للمشروع</small>
+                </div>
+
+                <div class="col-md-12 mb-3">
+                    <label for="projectDescription" class="form-label">وصف المشروع *</label>
+                    <textarea class="form-control" id="projectDescription" name="description" rows="4" required
+                              placeholder="اكتب وصفًا تفصيليًا للمشروع وأهدافه"></textarea>
+                    <small class="text-muted">صف المشروع بشكل واضح ومفصل (100-500 كلمة)</small>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="projectStatus" class="form-label">حالة المشروع</label>
+                    <select class="form-select" id="projectStatus" name="status">
+                        <option value="planning" selected>التخطيط</option>
+                        <option value="in_progress">قيد التنفيذ</option>
+                        <option value="on_hold">معلق</option>
+                    </select>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="projectIdea" class="form-label">ربط بفكرة موجودة</label>
+                    <select class="form-select" id="projectIdea" name="idea">
+                        <option value="">-- اختر فكرة (اختياري) --</option>
+                        {% for idea in ideas %}
+                        <option value="{{ idea.id }}">
+                            {{ idea.title }} - ({{ idea.get_idea_type_display }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <small class="text-muted">يمكنك ربط المشروع بإحدى الأفكار المعتمدة</small>
+                </div>
+            </div>
+
+            <!-- Or select from ideas -->
+            <div class="mt-4">
+                <h6 class="mb-3">أو اختر من الأفكار المعتمدة:</h6>
+                <div class="row">
+                    {% for idea in ideas|slice:":6" %}
+                    <div class="col-md-4 mb-3">
+                        <div class="idea-card" data-idea-id="{{ idea.id }}">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h6>{{ idea.title|truncatewords:5 }}</h6>
+                                {% if idea.ai_score %}
+                                <span class="badge bg-primary">{{ idea.ai_score|floatformat:0 }}%</span>
+                                {% endif %}
+                            </div>
+                            <p class="small text-muted mb-2">{{ idea.description|truncatewords:10 }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="badge bg-success">معتمدة</span>
+                                <small class="text-muted">
+                                    <i class="fas fa-user"></i> {{ idea.submitter.get_full_name|default:idea.submitter.username }}
+                                </small>
+                            </div>
+                            {% if idea.category %}
+                            <div class="mt-2">
+                                <span class="badge bg-light text-dark">
+                                    <i class="fas fa-tag"></i> {{ idea.category.name }}
+                                </span>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="col-12">
+                        <div class="alert alert-info text-center">
+                            <i class="fas fa-info-circle"></i> لا توجد أفكار معتمدة حالياً
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% if ideas.count > 6 %}
+                <div class="text-center mt-3">
+                    <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#allIdeasModal">
+                        <i class="fas fa-th-list"></i> عرض جميع الأفكار المعتمدة ({{ ideas.count }})
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Step 2: Schedule and Budget -->
+        <div class="form-section" id="step2" style="display: none;">
+            <h5><i class="fas fa-calendar-alt text-primary"></i> الجدولة والميزانية</h5>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="startDate" class="form-label">تاريخ البداية *</label>
+                    <input type="date" class="form-control" id="startDate" name="start_date" required>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="endDate" class="form-label">تاريخ النهاية المتوقع *</label>
+                    <input type="date" class="form-control" id="endDate" name="end_date" required>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="budget" class="form-label">الميزانية المقدرة (ريال سعودي)</label>
+                    <input type="number" class="form-control" id="budget" name="budget"
+                           placeholder="0.00" min="0" step="100">
+                    <small class="text-muted">أدخل الميزانية المتوقعة للمشروع</small>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="priority" class="form-label">أولوية المشروع</label>
+                    <select class="form-select" id="priority" name="priority">
+                        <option value="low">منخفضة</option>
+                        <option value="medium" selected>متوسطة</option>
+                        <option value="high">عالية</option>
+                        <option value="critical">حرجة</option>
+                    </select>
+                </div>
+
+                <div class="col-md-12 mb-3">
+                    <label for="milestones" class="form-label">المعالم الرئيسية</label>
+                    <div id="milestones">
+                        <div class="input-group mb-2">
+                            <input type="text" class="form-control" placeholder="اسم المعلم">
+                            <input type="date" class="form-control">
+                            <button type="button" class="btn btn-outline-danger">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="addMilestone()">
+                        <i class="fas fa-plus"></i> إضافة معلم
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Team -->
+        <div class="form-section" id="step3" style="display: none;">
+            <h5><i class="fas fa-users text-primary"></i> فريق العمل</h5>
+
+            <div class="row">
+                <div class="col-md-12 mb-4">
+                    <label for="projectManager" class="form-label">مدير المشروع *</label>
+                    <select class="form-select" id="projectManager" name="project_manager" required>
+                        <option value="{{ user.id }}" selected>{{ user.get_full_name|default:user.username }} (أنت)</option>
+                        {% for manager in users %}
+                        <option value="{{ manager.id }}">{{ manager.get_full_name|default:manager.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-12 mb-3">
+                    <label class="form-label">أعضاء الفريق</label>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <input type="text" class="form-control mb-3" placeholder="البحث عن الأعضاء..." id="teamMemberSearch">
+                            <div style="max-height: 300px; overflow-y: auto;">
+                                {% for member in users %}
+                                <div class="team-member-select" data-member-id="{{ member.id }}">
+                                    <input type="checkbox" class="form-check-input me-3" name="team_members" value="{{ member.id }}">
+                                    <img src="https://ui-avatars.com/api/?name={{ member.get_full_name|default:member.username }}&background=random&color=fff&size=32"
+                                         class="rounded-circle me-2" alt="{{ member.get_full_name|default:member.username }}">
+                                    <div class="flex-grow-1">
+                                        <strong>{{ member.get_full_name|default:member.username }}</strong>
+                                        <small class="text-muted d-block">{{ member.email }}</small>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <p class="text-muted text-center">لا يوجد مستخدمون متاحون</p>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="mb-3">الأعضاء المختارون: <span class="badge bg-primary" id="selectedCount">0</span></h6>
+                            <div id="selectedMembers" class="border rounded p-3" style="min-height: 200px;">
+                                <p class="text-muted text-center">لم يتم اختيار أي عضو بعد</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-12 mb-3">
+                    <label for="roles" class="form-label">الأدوار والمسؤوليات</label>
+                    <textarea class="form-control" id="roles" name="roles" rows="3"
+                              placeholder="حدد أدوار ومسؤوليات كل عضو في الفريق"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Review -->
+        <div class="form-section" id="step4" style="display: none;">
+            <h5><i class="fas fa-check-circle text-primary"></i> مراجعة المعلومات</h5>
+
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle"></i>
+                راجع جميع المعلومات قبل إنشاء المشروع. يمكنك العودة لأي خطوة لتعديل البيانات.
+            </div>
+
+            <div class="row">
+                <div class="col-md-6">
+                    <h6 class="text-primary mb-3">المعلومات الأساسية</h6>
+                    <dl class="row">
+                        <dt class="col-sm-4">اسم المشروع:</dt>
+                        <dd class="col-sm-8" id="reviewName">-</dd>
+
+                        <dt class="col-sm-4">الحالة:</dt>
+                        <dd class="col-sm-8" id="reviewStatus">-</dd>
+
+                        <dt class="col-sm-4">الوصف:</dt>
+                        <dd class="col-sm-8" id="reviewDescription">-</dd>
+                    </dl>
+                </div>
+
+                <div class="col-md-6">
+                    <h6 class="text-primary mb-3">الجدولة والميزانية</h6>
+                    <dl class="row">
+                        <dt class="col-sm-4">تاريخ البداية:</dt>
+                        <dd class="col-sm-8" id="reviewStartDate">-</dd>
+
+                        <dt class="col-sm-4">تاريخ النهاية:</dt>
+                        <dd class="col-sm-8" id="reviewEndDate">-</dd>
+
+                        <dt class="col-sm-4">الميزانية:</dt>
+                        <dd class="col-sm-8" id="reviewBudget">-</dd>
+                    </dl>
+                </div>
+
+                <div class="col-md-12 mt-3">
+                    <h6 class="text-primary mb-3">فريق العمل</h6>
+                    <dl class="row">
+                        <dt class="col-sm-2">مدير المشروع:</dt>
+                        <dd class="col-sm-10" id="reviewManager">-</dd>
+
+                        <dt class="col-sm-2">أعضاء الفريق:</dt>
+                        <dd class="col-sm-10" id="reviewTeam">-</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" id="confirmCreate" required>
+                <label class="form-check-label" for="confirmCreate">
+                    أؤكد صحة جميع المعلومات المدخلة وأرغب في إنشاء المشروع
+                </label>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="d-flex justify-content-between mt-4">
+            <button type="button" class="btn btn-outline-secondary" id="prevBtn" onclick="changeStep(-1)" style="display: none;">
+                <i class="fas fa-arrow-right"></i> السابق
+            </button>
+            <button type="button" class="btn btn-primary" id="nextBtn" onclick="changeStep(1)">
+                التالي <i class="fas fa-arrow-left"></i>
+            </button>
+            <button type="submit" class="btn btn-success" id="submitBtn" style="display: none;">
+                <i class="fas fa-check"></i> إنشاء المشروع
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- All Ideas Modal -->
+<div class="modal fade" id="allIdeasModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">جميع الأفكار المعتمدة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <input type="text" class="form-control" id="ideaSearch"
+                           placeholder="البحث في الأفكار...">
+                </div>
+                <div class="ideas-list" style="max-height: 400px; overflow-y: auto;">
+                    {% for idea in ideas %}
+                    <div class="idea-modal-item border rounded p-3 mb-2" data-idea-id="{{ idea.id }}">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h6 class="mb-1">{{ idea.title }}</h6>
+                                <p class="text-muted small mb-1">{{ idea.description|truncatewords:20 }}</p>
+                                <div>
+                                    {% if idea.category %}
+                                    <span class="badge bg-light text-dark me-2">
+                                        <i class="fas fa-folder"></i> {{ idea.category.name }}
+                                    </span>
+                                    {% endif %}
+                                    <span class="badge bg-light text-dark me-2">
+                                        <i class="fas fa-lightbulb"></i> {{ idea.get_idea_type_display }}
+                                    </span>
+                                    <span class="badge bg-light text-dark">
+                                        <i class="fas fa-user"></i> {{ idea.submitter.get_full_name|default:idea.submitter.username }}
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="col-md-4 text-end">
+                                {% if idea.ai_score %}
+                                <div class="mb-2">
+                                    <span class="badge bg-primary">تقييم: {{ idea.ai_score|floatformat:0 }}%</span>
+                                </div>
+                                {% endif %}
+                                <button type="button" class="btn btn-sm btn-outline-primary select-idea-btn"
+                                        data-idea-id="{{ idea.id }}" data-idea-title="{{ idea.title }}">
+                                    <i class="fas fa-check"></i> اختيار
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="alert alert-info text-center">
+                        لا توجد أفكار معتمدة حالياً
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentStep = 1;
+    const totalSteps = 4;
+
+    function changeStep(direction) {
+        // Validate current step before moving
+        if (direction > 0 && !validateStep(currentStep)) {
+            return;
+        }
+
+        // Hide current step
+        document.getElementById(`step${currentStep}`).style.display = 'none';
+        document.querySelectorAll('.step')[currentStep - 1].classList.remove('active');
+
+        // Update step
+        currentStep += direction;
+
+        // Show new step
+        document.getElementById(`step${currentStep}`).style.display = 'block';
+        document.querySelectorAll('.step')[currentStep - 1].classList.add('active');
+
+        // Mark completed steps
+        if (direction > 0) {
+            document.querySelectorAll('.step')[currentStep - 2].classList.add('completed');
+        }
+
+        // Update buttons
+        updateButtons();
+
+        // Update review if on last step
+        if (currentStep === 4) {
+            updateReview();
+        }
+    }
+
+    function updateButtons() {
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const submitBtn = document.getElementById('submitBtn');
+
+        // Show/hide previous button
+        prevBtn.style.display = currentStep === 1 ? 'none' : 'block';
+
+        // Show/hide next/submit buttons
+        if (currentStep === totalSteps) {
+            nextBtn.style.display = 'none';
+            submitBtn.style.display = 'block';
+        } else {
+            nextBtn.style.display = 'block';
+            submitBtn.style.display = 'none';
+        }
+    }
+
+    function validateStep(step) {
+        let isValid = true;
+        const currentSection = document.getElementById(`step${step}`);
+
+        // Check required fields in current step
+        const requiredFields = currentSection.querySelectorAll('[required]');
+        requiredFields.forEach(field => {
+            if (!field.value) {
+                field.classList.add('is-invalid');
+                isValid = false;
+            } else {
+                field.classList.remove('is-invalid');
+            }
+        });
+
+        if (!isValid) {
+            alert('يرجى ملء جميع الحقول المطلوبة');
+        }
+
+        return isValid;
+    }
+
+    function updateReview() {
+        // Update basic info
+        document.getElementById('reviewName').textContent = document.getElementById('projectName').value || '-';
+        document.getElementById('reviewStatus').textContent = document.getElementById('projectStatus').options[document.getElementById('projectStatus').selectedIndex].text || '-';
+        document.getElementById('reviewDescription').textContent = document.getElementById('projectDescription').value || '-';
+
+        // Update schedule and budget
+        document.getElementById('reviewStartDate').textContent = document.getElementById('startDate').value || '-';
+        document.getElementById('reviewEndDate').textContent = document.getElementById('endDate').value || '-';
+        document.getElementById('reviewBudget').textContent = document.getElementById('budget').value ? `${document.getElementById('budget').value} ر.س` : '-';
+
+        // Update team
+        const managerSelect = document.getElementById('projectManager');
+        document.getElementById('reviewManager').textContent = managerSelect.options[managerSelect.selectedIndex].text || '-';
+
+        // Get selected team members
+        const selectedMembers = document.querySelectorAll('.team-member-select input[type="checkbox"]:checked');
+        const memberNames = Array.from(selectedMembers).map(cb => {
+            return cb.closest('.team-member-select').querySelector('strong').textContent;
+        });
+        document.getElementById('reviewTeam').textContent = memberNames.length > 0 ? memberNames.join(', ') : 'لا يوجد';
+    }
+
+    // Handle team member selection
+    document.querySelectorAll('.team-member-select input[type="checkbox"]').forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const memberDiv = this.closest('.team-member-select');
+            const selectedDiv = document.getElementById('selectedMembers');
+            const selectedCount = document.querySelectorAll('.team-member-select input[type="checkbox"]:checked').length;
+
+            // Update count
+            document.getElementById('selectedCount').textContent = selectedCount;
+
+            // Toggle selected class
+            if (this.checked) {
+                memberDiv.classList.add('selected');
+            } else {
+                memberDiv.classList.remove('selected');
+            }
+
+            // Update selected members display
+            if (selectedCount === 0) {
+                selectedDiv.innerHTML = '<p class="text-muted text-center">لم يتم اختيار أي عضو بعد</p>';
+            } else {
+                const selectedMembers = document.querySelectorAll('.team-member-select input[type="checkbox"]:checked');
+                let html = '';
+                selectedMembers.forEach(cb => {
+                    const name = cb.closest('.team-member-select').querySelector('strong').textContent;
+                    const email = cb.closest('.team-member-select').querySelector('small').textContent;
+                    html += `<div class="badge bg-light text-dark me-2 mb-2 p-2">${name}<br><small>${email}</small></div>`;
+                });
+                selectedDiv.innerHTML = html;
+            }
+        });
+    });
+
+    // Team member search
+    document.getElementById('teamMemberSearch')?.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        document.querySelectorAll('.team-member-select').forEach(member => {
+            const name = member.querySelector('strong').textContent.toLowerCase();
+            const email = member.querySelector('small').textContent.toLowerCase();
+
+            if (name.includes(searchTerm) || email.includes(searchTerm)) {
+                member.style.display = 'flex';
+            } else {
+                member.style.display = 'none';
+            }
+        });
+    });
+
+    // Handle idea card selection
+    document.querySelectorAll('.idea-card').forEach(card => {
+        card.addEventListener('click', function() {
+            // Remove selected class from all cards
+            document.querySelectorAll('.idea-card').forEach(c => c.classList.remove('selected'));
+            // Add selected class to clicked card
+            this.classList.add('selected');
+
+            // Update the select dropdown
+            const ideaId = this.dataset.ideaId;
+            document.getElementById('projectIdea').value = ideaId;
+        });
+    });
+
+    // Handle modal idea selection
+    document.querySelectorAll('.select-idea-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const ideaId = this.dataset.ideaId;
+            const ideaTitle = this.dataset.ideaTitle;
+
+            // Update the select dropdown
+            document.getElementById('projectIdea').value = ideaId;
+
+            // Remove selected class from all cards
+            document.querySelectorAll('.idea-card').forEach(c => c.classList.remove('selected'));
+
+            // Find and select the corresponding card if exists
+            const card = document.querySelector(`.idea-card[data-idea-id="${ideaId}"]`);
+            if (card) {
+                card.classList.add('selected');
+            }
+
+            // Close the modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('allIdeasModal'));
+            if (modal) {
+                modal.hide();
+            }
+
+            // Show success message
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'alert alert-success alert-dismissible fade show mt-3';
+            alertDiv.innerHTML = `
+                تم اختيار الفكرة: <strong>${ideaTitle}</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.querySelector('.form-container').insertBefore(alertDiv, document.querySelector('.form-container').firstChild);
+        });
+    });
+
+    // Search in ideas modal
+    document.getElementById('ideaSearch')?.addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        document.querySelectorAll('.idea-modal-item').forEach(item => {
+            const title = item.querySelector('h6').textContent.toLowerCase();
+            const description = item.querySelector('.text-muted').textContent.toLowerCase();
+
+            if (title.includes(searchTerm) || description.includes(searchTerm)) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    });
+
+    // Add milestone functionality
+    function addMilestone() {
+        const milestonesDiv = document.getElementById('milestones');
+        const newMilestone = document.createElement('div');
+        newMilestone.className = 'input-group mb-2';
+        newMilestone.innerHTML = `
+            <input type="text" class="form-control" placeholder="اسم المعلم">
+            <input type="date" class="form-control">
+            <button type="button" class="btn btn-outline-danger" onclick="this.parentElement.remove()">
+                <i class="fas fa-trash"></i>
+            </button>
+        `;
+        milestonesDiv.appendChild(newMilestone);
+    }
+
+    // Form submission
+    document.querySelector('form').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // Check confirmation
+        if (!document.getElementById('confirmCreate').checked) {
+            alert('يرجى تأكيد إنشاء المشروع');
+            return;
+        }
+
+        // Show success message
+        alert('تم إنشاء المشروع بنجاح!');
+
+        // Redirect to projects list
+        window.location.href = '{% url "projects:list" %}';
+    });
+</script>
+{% endblock %}

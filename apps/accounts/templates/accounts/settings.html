@@ -1,0 +1,1183 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}الإعدادات - {{ user.get_full_name|default:user.username }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --primary: #667eea;
+        --primary-dark: #5a67d8;
+        --secondary: #48bb78;
+        --danger: #f56565;
+        --warning: #ed8936;
+        --info: #4299e1;
+        --gray-50: #f9fafb;
+        --gray-100: #f3f4f6;
+        --gray-200: #e5e7eb;
+        --gray-300: #d1d5db;
+        --gray-400: #9ca3af;
+        --gray-500: #6b7280;
+        --gray-600: #4b5563;
+        --gray-700: #374151;
+        --gray-800: #1f2937;
+        --gray-900: #111827;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        font-family: 'Tajawal', -apple-system, sans-serif;
+        direction: rtl;
+    }
+
+    .settings-container {
+        max-width: 1200px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+    }
+
+    /* Settings Card */
+    .settings-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Settings Header */
+    .settings-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem;
+        color: white;
+    }
+
+    .settings-header h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .settings-header p {
+        opacity: 0.9;
+        font-size: 1rem;
+    }
+
+    /* Settings Layout */
+    .settings-layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        min-height: 600px;
+    }
+
+    /* Settings Sidebar */
+    .settings-sidebar {
+        background: var(--gray-50);
+        padding: 1.5rem;
+        border-left: 1px solid var(--gray-200);
+    }
+
+    .nav-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.875rem 1rem;
+        margin-bottom: 0.5rem;
+        border-radius: 12px;
+        color: var(--gray-600);
+        text-decoration: none;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        font-weight: 500;
+    }
+
+    .nav-item:hover {
+        background: white;
+        color: var(--primary);
+        transform: translateX(-5px);
+    }
+
+    .nav-item.active {
+        background: white;
+        color: var(--primary);
+        box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+    }
+
+    .nav-item i {
+        width: 20px;
+        text-align: center;
+    }
+
+    /* Settings Content */
+    .settings-content {
+        padding: 2rem;
+    }
+
+    .settings-section {
+        display: none;
+        animation: fadeIn 0.5s ease;
+    }
+
+    .settings-section.active {
+        display: block;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        color: var(--gray-900);
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .section-title i {
+        color: var(--primary);
+    }
+
+    .section-description {
+        color: var(--gray-500);
+        margin-bottom: 2rem;
+        font-size: 0.875rem;
+    }
+
+    /* Profile Upload Section */
+    .profile-upload-section {
+        display: flex;
+        gap: 3rem;
+        align-items: flex-start;
+        margin-bottom: 2rem;
+        padding: 2rem;
+        background: var(--gray-50);
+        border-radius: 15px;
+    }
+
+    .avatar-upload {
+        text-align: center;
+    }
+
+    .avatar-preview {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        overflow: hidden;
+        margin: 0 auto 1rem;
+        border: 5px solid white;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+    }
+
+    .avatar-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .avatar-preview i {
+        font-size: 3rem;
+        color: var(--gray-400);
+    }
+
+    .avatar-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        cursor: pointer;
+    }
+
+    .avatar-preview:hover .avatar-overlay {
+        opacity: 1;
+    }
+
+    .avatar-overlay i {
+        color: white;
+        font-size: 2rem;
+    }
+
+    .upload-btn {
+        padding: 0.5rem 1.5rem;
+        background: var(--primary);
+        color: white;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .upload-btn:hover {
+        background: var(--primary-dark);
+        transform: translateY(-2px);
+    }
+
+    .cover-upload {
+        flex: 1;
+    }
+
+    .cover-preview {
+        width: 100%;
+        height: 150px;
+        border-radius: 15px;
+        overflow: hidden;
+        margin-bottom: 1rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .cover-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .cover-preview i {
+        color: white;
+        font-size: 2rem;
+        opacity: 0.5;
+    }
+
+    /* Form Elements */
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: var(--gray-700);
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 2px solid var(--gray-200);
+        border-radius: 12px;
+        font-size: 0.9375rem;
+        transition: all 0.3s ease;
+        font-family: inherit;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .form-control[readonly] {
+        background: var(--gray-50);
+        cursor: not-allowed;
+        opacity: 0.7;
+    }
+
+    textarea.form-control {
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    .input-icon {
+        position: relative;
+    }
+
+    .input-icon i {
+        position: absolute;
+        right: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--gray-400);
+    }
+
+    .input-icon .form-control {
+        padding-right: 3rem;
+    }
+
+    /* Toggle Switches */
+    .toggle-group {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem;
+        background: var(--gray-50);
+        border-radius: 12px;
+        margin-bottom: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .toggle-group:hover {
+        background: white;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .toggle-info {
+        flex: 1;
+    }
+
+    .toggle-title {
+        font-weight: 600;
+        color: var(--gray-900);
+        margin-bottom: 0.25rem;
+    }
+
+    .toggle-description {
+        font-size: 0.8125rem;
+        color: var(--gray-500);
+    }
+
+    .toggle-switch {
+        position: relative;
+        width: 48px;
+        height: 24px;
+    }
+
+    .toggle-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .toggle-slider {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background: var(--gray-300);
+        transition: 0.3s;
+        border-radius: 24px;
+    }
+
+    .toggle-slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        right: 3px;
+        bottom: 3px;
+        background: white;
+        transition: 0.3s;
+        border-radius: 50%;
+    }
+
+    input:checked + .toggle-slider {
+        background: var(--secondary);
+    }
+
+    input:checked + .toggle-slider:before {
+        transform: translateX(-24px);
+    }
+
+    /* Buttons */
+    .btn-group {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+
+    .btn {
+        padding: 0.75rem 1.5rem;
+        border: none;
+        border-radius: 12px;
+        font-size: 0.9375rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        text-decoration: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+        color: white;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.2);
+    }
+
+    .btn-secondary {
+        background: var(--gray-200);
+        color: var(--gray-700);
+    }
+
+    .btn-secondary:hover {
+        background: var(--gray-300);
+    }
+
+    .btn-danger {
+        background: var(--danger);
+        color: white;
+    }
+
+    .btn-danger:hover {
+        background: #e53e3e;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(245, 101, 101, 0.2);
+    }
+
+    /* Alert Messages */
+    .alert {
+        padding: 1rem 1.25rem;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .alert-success {
+        background: #d1fae5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+    }
+
+    .alert-error {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fecaca;
+    }
+
+    .alert-info {
+        background: #dbeafe;
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+    }
+
+    /* Privacy Section */
+    .privacy-card {
+        background: var(--gray-50);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .privacy-card h3 {
+        font-size: 1.125rem;
+        color: var(--gray-900);
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .privacy-card h3 i {
+        color: var(--primary);
+    }
+
+    /* Danger Zone */
+    .danger-zone {
+        border: 2px solid var(--danger);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-top: 2rem;
+        background: #fef2f2;
+    }
+
+    .danger-zone h4 {
+        color: var(--danger);
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .danger-zone p {
+        color: var(--gray-600);
+        font-size: 0.875rem;
+        margin-bottom: 1rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .settings-layout {
+            grid-template-columns: 1fr;
+        }
+
+        .settings-sidebar {
+            display: flex;
+            overflow-x: auto;
+            padding: 1rem;
+            gap: 0.5rem;
+            border-left: none;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .nav-item {
+            white-space: nowrap;
+            min-width: fit-content;
+        }
+
+        .profile-upload-section {
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .btn-group {
+            flex-direction: column;
+        }
+
+        .btn {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+
+    /* File input styling */
+    input[type="file"] {
+        display: none;
+    }
+
+    .file-input-label {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        background: white;
+        border: 2px solid var(--gray-200);
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 0.875rem;
+        transition: all 0.3s ease;
+    }
+
+    .file-input-label:hover {
+        border-color: var(--primary);
+        color: var(--primary);
+    }
+
+    /* Loading state */
+    .loading {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid white;
+        border-radius: 50%;
+        border-top-color: transparent;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="settings-container">
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">
+                <i class="fas fa-{% if message.tags == 'error' %}exclamation-circle{% elif message.tags == 'success' %}check-circle{% else %}info-circle{% endif %}"></i>
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="settings-card">
+        <!-- Settings Header -->
+        <div class="settings-header">
+            <h1>
+                <i class="fas fa-cog"></i>
+                الإعدادات
+            </h1>
+            <p>قم بإدارة معلومات حسابك وتفضيلاتك الشخصية</p>
+        </div>
+
+        <!-- Settings Layout -->
+        <div class="settings-layout">
+            <!-- Sidebar Navigation -->
+            <div class="settings-sidebar">
+                <a class="nav-item active" onclick="switchSection('profile')">
+                    <i class="fas fa-user"></i>
+                    الملف الشخصي
+                </a>
+                <a class="nav-item" onclick="switchSection('account')">
+                    <i class="fas fa-user-cog"></i>
+                    معلومات الحساب
+                </a>
+                <a class="nav-item" onclick="switchSection('notifications')">
+                    <i class="fas fa-bell"></i>
+                    الإشعارات
+                </a>
+                <a class="nav-item" onclick="switchSection('privacy')">
+                    <i class="fas fa-lock"></i>
+                    الخصوصية والأمان
+                </a>
+                <a class="nav-item" onclick="switchSection('advanced')">
+                    <i class="fas fa-sliders-h"></i>
+                    متقدم
+                </a>
+            </div>
+
+            <!-- Settings Content -->
+            <div class="settings-content">
+                <!-- Profile Section -->
+                <div class="settings-section active" id="profile-section">
+                    <h2 class="section-title">
+                        <i class="fas fa-user-circle"></i>
+                        الملف الشخصي
+                    </h2>
+                    <p class="section-description">
+                        قم بتحديث صورتك الشخصية ومعلوماتك الأساسية
+                    </p>
+
+                    <form method="POST" action="{% url 'accounts:settings' %}" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        <input type="hidden" name="section" value="profile">
+
+                        <!-- Profile Pictures Upload -->
+                        <div class="profile-upload-section">
+                            <div class="avatar-upload">
+                                <div class="avatar-preview" onclick="document.getElementById('avatar-input').click()">
+                                    {% if user.avatar %}
+                                        <img src="{{ user.avatar.url }}" alt="Avatar" id="avatar-img">
+                                    {% else %}
+                                        <i class="fas fa-user" id="avatar-icon"></i>
+                                    {% endif %}
+                                    <div class="avatar-overlay">
+                                        <i class="fas fa-camera"></i>
+                                    </div>
+                                </div>
+                                <input type="file" id="avatar-input" name="avatar" accept="image/*" onchange="previewAvatar(event)">
+                                <button type="button" class="upload-btn" onclick="document.getElementById('avatar-input').click()">
+                                    <i class="fas fa-upload"></i>
+                                    تغيير الصورة
+                                </button>
+                            </div>
+
+                            <div class="cover-upload">
+                                <label style="display: block; margin-bottom: 0.5rem; font-weight: 600; color: var(--gray-700);">
+                                    صورة الغلاف
+                                </label>
+                                <div class="cover-preview" onclick="document.getElementById('cover-input').click()" style="cursor: pointer;">
+                                    {% if user.cover_image %}
+                                        <img src="{{ user.cover_image.url }}" alt="Cover" id="cover-img">
+                                    {% else %}
+                                        <i class="fas fa-image" id="cover-icon"></i>
+                                    {% endif %}
+                                </div>
+                                <input type="file" id="cover-input" name="cover_image" accept="image/*" onchange="previewCover(event)">
+                                <button type="button" class="upload-btn" onclick="document.getElementById('cover-input').click()">
+                                    <i class="fas fa-upload"></i>
+                                    تغيير صورة الغلاف
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Personal Information -->
+                        <div class="form-group">
+                            <label>الاسم الأول</label>
+                            <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}" placeholder="أدخل اسمك الأول">
+                        </div>
+
+                        <div class="form-group">
+                            <label>الاسم الأخير</label>
+                            <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}" placeholder="أدخل اسمك الأخير">
+                        </div>
+
+                        <div class="form-group">
+                            <label>النبذة التعريفية</label>
+                            <textarea name="bio" class="form-control" rows="4" placeholder="اكتب نبذة قصيرة عن نفسك">{{ user.bio }}</textarea>
+                        </div>
+
+                        <div class="form-group">
+                            <label>المسمى الوظيفي</label>
+                            <input type="text" name="job_title" class="form-control" value="{{ user.job_title }}" placeholder="مثال: مهندس برمجيات">
+                        </div>
+
+                        <div class="form-group">
+                            <label>القسم</label>
+                            <input type="text" name="department" class="form-control" value="{{ user.department }}" placeholder="مثال: تقنية المعلومات">
+                        </div>
+
+                        <div class="form-group">
+                            <label>رقم الهاتف</label>
+                            <input type="tel" name="phone" class="form-control" value="{{ user.phone }}" placeholder="05xxxxxxxx">
+                        </div>
+
+                        <div class="btn-group">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i>
+                                حفظ التغييرات
+                            </button>
+                            <button type="reset" class="btn btn-secondary">
+                                <i class="fas fa-undo"></i>
+                                إلغاء
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Account Information Section -->
+                <div class="settings-section" id="account-section">
+                    <h2 class="section-title">
+                        <i class="fas fa-user-cog"></i>
+                        معلومات الحساب
+                    </h2>
+                    <p class="section-description">
+                        معلومات حسابك الأساسية (للقراءة فقط)
+                    </p>
+
+                    <div class="form-group">
+                        <label>اسم المستخدم</label>
+                        <div class="input-icon">
+                            <input type="text" class="form-control" value="{{ user.username }}" readonly>
+                            <i class="fas fa-at"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>البريد الإلكتروني</label>
+                        <div class="input-icon">
+                            <input type="email" class="form-control" value="{{ user.email }}" readonly>
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>رقم الموظف</label>
+                        <div class="input-icon">
+                            <input type="text" class="form-control" value="{{ user.employee_id|default:'غير محدد' }}" readonly>
+                            <i class="fas fa-id-badge"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>المستوى</label>
+                        <div class="input-icon">
+                            <input type="text" class="form-control" value="{{ user.get_role_display }}" readonly>
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>تاريخ الانضمام</label>
+                        <div class="input-icon">
+                            <input type="text" class="form-control" value="{{ user.date_joined|date:'Y/m/d' }}" readonly>
+                            <i class="fas fa-calendar"></i>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i>
+                        لتغيير هذه المعلومات، يرجى التواصل مع مدير النظام
+                    </div>
+                </div>
+
+                <!-- Notifications Section -->
+                <div class="settings-section" id="notifications-section">
+                    <h2 class="section-title">
+                        <i class="fas fa-bell"></i>
+                        إعدادات الإشعارات
+                    </h2>
+                    <p class="section-description">
+                        اختر كيف تريد أن تصلك الإشعارات والتحديثات
+                    </p>
+
+                    <form method="POST" action="{% url 'accounts:settings' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="section" value="notifications">
+
+                        <div class="toggle-group">
+                            <div class="toggle-info">
+                                <div class="toggle-title">إشعارات البريد الإلكتروني</div>
+                                <div class="toggle-description">استقبل التحديثات المهمة عبر البريد الإلكتروني</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="email_notifications" {% if user.email_notifications %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-info">
+                                <div class="toggle-title">الإشعارات الفورية</div>
+                                <div class="toggle-description">استقبل إشعارات مباشرة على المتصفح</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="push_notifications" {% if user.push_notifications %}checked{% endif %}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-info">
+                                <div class="toggle-title">إشعارات الأفكار الجديدة</div>
+                                <div class="toggle-description">أعلمني عند نشر أفكار جديدة</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="idea_notifications" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-info">
+                                <div class="toggle-title">إشعارات المتابعة</div>
+                                <div class="toggle-description">أعلمني عندما يتابعني شخص جديد</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="follow_notifications" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-info">
+                                <div class="toggle-title">إشعارات التعليقات</div>
+                                <div class="toggle-description">أعلمني عند التعليق على منشوراتي</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="comment_notifications" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-info">
+                                <div class="toggle-title">النشرة الأسبوعية</div>
+                                <div class="toggle-description">استقبل ملخص أسبوعي بالأنشطة</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" name="weekly_newsletter" checked>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="btn-group">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i>
+                                حفظ الإعدادات
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Privacy & Security Section -->
+                <div class="settings-section" id="privacy-section">
+                    <h2 class="section-title">
+                        <i class="fas fa-shield-alt"></i>
+                        الخصوصية والأمان
+                    </h2>
+                    <p class="section-description">
+                        قم بحماية حسابك وتأمين معلوماتك الشخصية
+                    </p>
+
+                    <!-- Change Password -->
+                    <div class="privacy-card">
+                        <h3>
+                            <i class="fas fa-key"></i>
+                            تغيير كلمة المرور
+                        </h3>
+
+                        <form method="POST" action="{% url 'accounts:settings' %}" id="passwordForm">
+                            {% csrf_token %}
+                            <input type="hidden" name="section" value="password">
+
+                            <div class="form-group">
+                                <label>كلمة المرور الحالية</label>
+                                <input type="password" name="old_password" class="form-control" placeholder="أدخل كلمة المرور الحالية">
+                            </div>
+
+                            <div class="form-group">
+                                <label>كلمة المرور الجديدة</label>
+                                <input type="password" name="new_password" class="form-control" placeholder="أدخل كلمة المرور الجديدة (8 أحرف على الأقل)">
+                            </div>
+
+                            <div class="form-group">
+                                <label>تأكيد كلمة المرور الجديدة</label>
+                                <input type="password" name="confirm_password" class="form-control" placeholder="أعد إدخال كلمة المرور الجديدة">
+                            </div>
+
+                            <div class="btn-group">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-lock"></i>
+                                    تغيير كلمة المرور
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Privacy Settings -->
+                    <div class="privacy-card">
+                        <h3>
+                            <i class="fas fa-user-shield"></i>
+                            إعدادات الخصوصية
+                        </h3>
+
+                        <form method="POST" action="{% url 'accounts:settings' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="section" value="privacy_settings">
+
+                            <div class="toggle-group">
+                                <div class="toggle-info">
+                                    <div class="toggle-title">الملف الشخصي العام</div>
+                                    <div class="toggle-description">السماح للآخرين برؤية ملفك الشخصي</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" name="public_profile" checked>
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-group">
+                                <div class="toggle-info">
+                                    <div class="toggle-title">إظهار البريد الإلكتروني</div>
+                                    <div class="toggle-description">السماح للآخرين برؤية بريدك الإلكتروني</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" name="show_email">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-group">
+                                <div class="toggle-info">
+                                    <div class="toggle-title">إظهار رقم الهاتف</div>
+                                    <div class="toggle-description">السماح للآخرين برؤية رقم هاتفك</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" name="show_phone">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="btn-group">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i>
+                                    حفظ الإعدادات
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Advanced Section -->
+                <div class="settings-section" id="advanced-section">
+                    <h2 class="section-title">
+                        <i class="fas fa-sliders-h"></i>
+                        الإعدادات المتقدمة
+                    </h2>
+                    <p class="section-description">
+                        إعدادات متقدمة وخيارات إضافية لحسابك
+                    </p>
+
+                    <div class="privacy-card">
+                        <h3>
+                            <i class="fas fa-download"></i>
+                            تصدير البيانات
+                        </h3>
+                        <p style="color: var(--gray-600); margin-bottom: 1rem;">
+                            قم بتنزيل نسخة من بياناتك الشخصية
+                        </p>
+                        <button class="btn btn-secondary" onclick="exportData()">
+                            <i class="fas fa-file-download"></i>
+                            تحميل البيانات
+                        </button>
+                    </div>
+
+                    <div class="privacy-card">
+                        <h3>
+                            <i class="fas fa-history"></i>
+                            سجل النشاط
+                        </h3>
+                        <p style="color: var(--gray-600); margin-bottom: 1rem;">
+                            عرض سجل نشاطك في المنصة
+                        </p>
+                        <button class="btn btn-secondary">
+                            <i class="fas fa-list"></i>
+                            عرض السجل
+                        </button>
+                    </div>
+
+                    <div class="danger-zone">
+                        <h4>
+                            <i class="fas fa-exclamation-triangle"></i>
+                            منطقة الخطر
+                        </h4>
+                        <p>
+                            الإجراءات التالية لا يمكن التراجع عنها. يرجى التأكد قبل المتابعة.
+                        </p>
+                        <button class="btn btn-danger" onclick="confirmDeactivation()">
+                            <i class="fas fa-user-times"></i>
+                            تعطيل الحساب
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Switch between settings sections
+    function switchSection(sectionName) {
+        // Update nav items
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.classList.remove('active');
+        });
+        event.target.closest('.nav-item').classList.add('active');
+
+        // Update sections
+        document.querySelectorAll('.settings-section').forEach(section => {
+            section.classList.remove('active');
+        });
+        document.getElementById(sectionName + '-section').classList.add('active');
+    }
+
+    // Preview avatar image
+    function previewAvatar(event) {
+        const file = event.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.querySelector('.avatar-preview');
+                const existingImg = preview.querySelector('img');
+                const existingIcon = preview.querySelector('#avatar-icon');
+
+                if (existingImg) {
+                    existingImg.src = e.target.result;
+                } else {
+                    if (existingIcon) existingIcon.style.display = 'none';
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.id = 'avatar-img';
+                    preview.insertBefore(img, preview.querySelector('.avatar-overlay'));
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // Preview cover image
+    function previewCover(event) {
+        const file = event.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const preview = document.querySelector('.cover-preview');
+                const existingImg = preview.querySelector('img');
+                const existingIcon = preview.querySelector('#cover-icon');
+
+                if (existingImg) {
+                    existingImg.src = e.target.result;
+                } else {
+                    if (existingIcon) existingIcon.style.display = 'none';
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    img.id = 'cover-img';
+                    preview.appendChild(img);
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+    }
+
+    // Password form validation
+    document.getElementById('passwordForm').addEventListener('submit', function(e) {
+        const newPass = document.querySelector('input[name="new_password"]').value;
+        const confirmPass = document.querySelector('input[name="confirm_password"]').value;
+
+        if (newPass && newPass !== confirmPass) {
+            e.preventDefault();
+            alert('كلمات المرور الجديدة غير متطابقة!');
+            return false;
+        }
+
+        if (newPass && newPass.length < 8) {
+            e.preventDefault();
+            alert('كلمة المرور يجب أن تكون 8 أحرف على الأقل!');
+            return false;
+        }
+    });
+
+    // Export data function
+    function exportData() {
+        if (confirm('هل تريد تنزيل نسخة من بياناتك؟')) {
+            // Simulate data export
+            alert('جاري تحضير البيانات... سيتم إرسال رابط التحميل إلى بريدك الإلكتروني.');
+        }
+    }
+
+    // Confirm account deactivation
+    function confirmDeactivation() {
+        if (confirm('هل أنت متأكد من رغبتك في تعطيل حسابك؟ هذا الإجراء لا يمكن التراجع عنه.')) {
+            if (confirm('هذا تأكيد نهائي. سيتم تعطيل حسابك فوراً.')) {
+                alert('سيتم التواصل معك عبر البريد الإلكتروني لإتمام عملية التعطيل.');
+            }
+        }
+    }
+
+    // Auto-hide messages after 5 seconds
+    setTimeout(() => {
+        document.querySelectorAll('.alert').forEach(alert => {
+            alert.style.animation = 'fadeOut 0.3s ease';
+            setTimeout(() => alert.remove(), 300);
+        });
+    }, 5000);
+
+    // Add fadeOut animation
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+        }
+    `;
+    document.head.appendChild(style);
+</script>
+{% endblock %}

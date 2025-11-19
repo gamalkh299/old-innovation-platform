@@ -1,0 +1,128 @@
+<!-- search.html - البحث في المحادثات -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}البحث في المحادثات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .search-result {
+        padding: 15px;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        transition: all 0.3s;
+    }
+    .search-result:hover {
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .highlight {
+        background: yellow;
+        font-weight: bold;
+    }
+    .message-preview {
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 5px;
+        margin-top: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-search"></i> البحث في المحادثات</h4>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="mb-4">
+                        <div class="mb-3">
+                            <label for="{{ form.query.id_for_label }}" class="form-label">
+                                كلمة البحث
+                            </label>
+                            {{ form.query }}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.date_from.id_for_label }}" class="form-label">
+                                        من تاريخ
+                                    </label>
+                                    {{ form.date_from }}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="{{ form.date_to.id_for_label }}" class="form-label">
+                                        إلى تاريخ
+                                    </label>
+                                    {{ form.date_to }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search"></i> بحث
+                        </button>
+                    </form>
+
+                    <!-- نتائج البحث -->
+                    {% if results %}
+                    <h5>نتائج البحث ({{ results|length }})</h5>
+                    {% for message in results %}
+                    <div class="search-result">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6>
+                                    <i class="fas fa-user"></i>
+                                    {{ message.sender.get_full_name|default:message.sender.username }}
+                                </h6>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock"></i> {{ message.created_at|date:"j F Y - g:i A" }}
+                                </small>
+                            </div>
+                            <a href="{% url 'messaging:conversation' message.sender.id %}"
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> عرض المحادثة
+                            </a>
+                        </div>
+                        <div class="message-preview">
+                            {{ message.content|truncatewords:30 }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% elif form.is_bound %}
+                    <div class="alert alert-info text-center">
+                        <i class="fas fa-info-circle"></i> لا توجد نتائج للبحث
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="text-center mt-3">
+                <a href="{% url 'messaging:conversations' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-right"></i> العودة للمحادثات
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// تمييز كلمات البحث في النتائج
+{% if form.query.value %}
+const searchTerm = "{{ form.query.value }}";
+document.querySelectorAll('.message-preview').forEach(element => {
+    const text = element.innerHTML;
+    const regex = new RegExp(`(${searchTerm})`, 'gi');
+    element.innerHTML = text.replace(regex, '<span class="highlight">$1</span>');
+});
+{% endif %}
+</script>
+{% endblock %}

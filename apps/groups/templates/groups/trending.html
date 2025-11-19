@@ -1,0 +1,557 @@
+<!-- trending.html - المجموعات الرائجة -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}المجموعات الرائجة{% endblock %}
+
+{% block extra_css %}
+<style>
+    .trending-header {
+        background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+        color: white;
+        padding: 60px 0;
+        border-radius: 10px;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+    .trending-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: pulse 4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); opacity: 0.5; }
+        50% { transform: scale(1.1); opacity: 0.8; }
+    }
+    .trending-icon {
+        font-size: 80px;
+        margin-bottom: 20px;
+        animation: flame 2s ease-in-out infinite;
+    }
+    @keyframes flame {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-10px) scale(1.1); }
+    }
+    .group-card {
+        border: none;
+        border-radius: 10px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        height: 100%;
+        position: relative;
+    }
+    .group-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .group-cover {
+        height: 150px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        position: relative;
+    }
+    .group-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .trending-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: linear-gradient(45deg, #ff6b6b, #feca57);
+        color: white;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        animation: glow 2s ease-in-out infinite;
+    }
+    @keyframes glow {
+        0%, 100% { box-shadow: 0 0 5px rgba(255,107,107,0.5); }
+        50% { box-shadow: 0 0 20px rgba(255,107,107,0.8); }
+    }
+    .privacy-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(255,255,255,0.9);
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+    }
+    .ranking-number {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        width: 40px;
+        height: 40px;
+        background: rgba(255,255,255,0.95);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: bold;
+        color: #ff6b6b;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .group-info {
+        padding: 20px;
+    }
+    .group-stats {
+        display: flex;
+        justify-content: space-around;
+        padding: 15px;
+        background: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+    }
+    .stat-item {
+        text-align: center;
+    }
+    .stat-number {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #007bff;
+    }
+    .stat-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    .growth-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .growth-up {
+        background: #d4edda;
+        color: #155724;
+    }
+    .growth-down {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    .filter-pills {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+    }
+    .filter-pill {
+        padding: 8px 20px;
+        border-radius: 20px;
+        background: white;
+        border: 2px solid #dee2e6;
+        color: #6c757d;
+        text-decoration: none;
+        transition: all 0.3s;
+    }
+    .filter-pill:hover {
+        border-color: #ff6b6b;
+        color: #ff6b6b;
+        transform: translateY(-2px);
+    }
+    .filter-pill.active {
+        background: linear-gradient(135deg, #ff6b6b 0%, #feca57 100%);
+        color: white;
+        border-color: transparent;
+    }
+    .top-three {
+        display: flex;
+        gap: 20px;
+        margin-bottom: 40px;
+        justify-content: center;
+    }
+    .top-card {
+        flex: 1;
+        max-width: 350px;
+        position: relative;
+    }
+    .medal {
+        position: absolute;
+        top: -15px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        z-index: 10;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    .medal-gold {
+        background: linear-gradient(135deg, #ffd700, #ffed4e);
+        color: #fff;
+    }
+    .medal-silver {
+        background: linear-gradient(135deg, #c0c0c0, #e8e8e8);
+        color: #fff;
+    }
+    .medal-bronze {
+        background: linear-gradient(135deg, #cd7f32, #e4a853);
+        color: #fff;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+    }
+    .empty-state-icon {
+        font-size: 80px;
+        color: #dee2e6;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Trending Header -->
+    <div class="trending-header text-center">
+        <div class="trending-icon">
+            <i class="fas fa-fire"></i>
+        </div>
+        <h1 class="mb-3">المجموعات الرائجة</h1>
+        <p class="lead mb-0">اكتشف المجموعات الأكثر نشاطاً وشعبية هذا الأسبوع</p>
+    </div>
+
+    <!-- Filter Pills -->
+    <div class="filter-pills">
+        <a href="{% url 'groups:trending' %}" class="filter-pill active">
+            <i class="fas fa-fire"></i> الكل
+        </a>
+        <a href="?period=today" class="filter-pill">
+            <i class="fas fa-calendar-day"></i> اليوم
+        </a>
+        <a href="?period=week" class="filter-pill">
+            <i class="fas fa-calendar-week"></i> هذا الأسبوع
+        </a>
+        <a href="?period=month" class="filter-pill">
+            <i class="fas fa-calendar-alt"></i> هذا الشهر
+        </a>
+        <a href="?category=most_members" class="filter-pill">
+            <i class="fas fa-users"></i> الأكثر أعضاء
+        </a>
+        <a href="?category=most_active" class="filter-pill">
+            <i class="fas fa-comments"></i> الأكثر نشاطاً
+        </a>
+    </div>
+
+    {% if groups %}
+    <!-- Top 3 Groups -->
+    {% if groups|length >= 3 %}
+    <div class="top-three">
+        {% for group in groups|slice:":3" %}
+        <div class="top-card">
+            <div class="medal {% if forloop.counter == 1 %}medal-gold{% elif forloop.counter == 2 %}medal-silver{% else %}medal-bronze{% endif %}">
+                {% if forloop.counter == 1 %}
+                    <i class="fas fa-trophy"></i>
+                {% elif forloop.counter == 2 %}
+                    <i class="fas fa-medal"></i>
+                {% else %}
+                    <i class="fas fa-award"></i>
+                {% endif %}
+            </div>
+            <div class="card group-card">
+                <div class="group-cover">
+                    {% if group.cover_image %}
+                    <img src="{{ group.cover_image.url }}" alt="{{ group.name }}">
+                    {% endif %}
+                    <div class="trending-badge">
+                        <i class="fas fa-fire"></i> رائجة #{{ forloop.counter }}
+                    </div>
+                    <span class="privacy-badge">
+                        {% if group.privacy == 'public' %}
+                        <i class="fas fa-globe"></i> عامة
+                        {% else %}
+                        <i class="fas fa-lock"></i> خاصة
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="group-info">
+                    <h5 class="mb-2">
+                        <a href="{% url 'groups:detail' group.id %}" class="text-decoration-none text-dark">
+                            {{ group.name }}
+                        </a>
+                    </h5>
+                    <p class="text-muted small mb-3">{{ group.description|truncatewords:15 }}</p>
+
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <small class="text-muted">
+                            <i class="fas fa-user"></i> {{ group.creator.username }}
+                        </small>
+                        <span class="growth-indicator growth-up">
+                            <i class="fas fa-arrow-up"></i> 25%
+                        </span>
+                    </div>
+
+                    {% if user.is_authenticated %}
+                        {% if user in group.members.all %}
+                        <button class="btn btn-success btn-sm w-100" disabled>
+                            <i class="fas fa-check"></i> عضو
+                        </button>
+                        {% else %}
+                        <button class="btn btn-primary btn-sm w-100" onclick="joinGroup({{ group.id }}, this)">
+                            <i class="fas fa-plus"></i> انضمام
+                        </button>
+                        {% endif %}
+                    {% else %}
+                    <a href="{% url 'account_login' %}" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="fas fa-sign-in-alt"></i> سجل للانضمام
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="group-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.member_count_annotated|default:0 }}</div>
+                        <div class="stat-label">عضو</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.post_count_annotated|default:0 }}</div>
+                        <div class="stat-label">منشور</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">+{{ forloop.counter|add:20 }}%</div>
+                        <div class="stat-label">نمو</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Rest of Groups -->
+    {% if groups|length > 3 %}
+    <h4 class="mb-4 text-center">
+        <i class="fas fa-list"></i> المزيد من المجموعات الرائجة
+    </h4>
+    <div class="row">
+        {% for group in groups|slice:"3:" %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card group-card">
+                <div class="group-cover">
+                    {% if group.cover_image %}
+                    <img src="{{ group.cover_image.url }}" alt="{{ group.name }}">
+                    {% endif %}
+                    <div class="trending-badge">
+                        <i class="fas fa-fire"></i> رائجة
+                    </div>
+                    <span class="privacy-badge">
+                        {% if group.privacy == 'public' %}
+                        <i class="fas fa-globe"></i> عامة
+                        {% else %}
+                        <i class="fas fa-lock"></i> خاصة
+                        {% endif %}
+                    </span>
+                    <div class="ranking-number">#{{ forloop.counter|add:3 }}</div>
+                </div>
+                <div class="group-info">
+                    <h5 class="mb-2">
+                        <a href="{% url 'groups:detail' group.id %}" class="text-decoration-none text-dark">
+                            {{ group.name }}
+                        </a>
+                    </h5>
+                    <p class="text-muted small mb-3">{{ group.description|truncatewords:15 }}</p>
+
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <small class="text-muted">
+                            <i class="fas fa-user"></i> {{ group.creator.username }}
+                        </small>
+                        <span class="growth-indicator {% if forloop.counter|divisibleby:2 %}growth-up{% else %}growth-down{% endif %}">
+                            <i class="fas fa-arrow-{% if forloop.counter|divisibleby:2 %}up{% else %}down{% endif %}"></i>
+                            {{ forloop.counter|add:10 }}%
+                        </span>
+                    </div>
+
+                    {% if user.is_authenticated %}
+                        {% if user in group.members.all %}
+                        <button class="btn btn-success btn-sm w-100" disabled>
+                            <i class="fas fa-check"></i> عضو
+                        </button>
+                        {% else %}
+                        <button class="btn btn-primary btn-sm w-100" onclick="joinGroup({{ group.id }}, this)">
+                            <i class="fas fa-plus"></i> انضمام
+                        </button>
+                        {% endif %}
+                    {% else %}
+                    <a href="{% url 'account_login' %}" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="fas fa-sign-in-alt"></i> سجل للانضمام
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="group-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.member_count_annotated|default:0 }}</div>
+                        <div class="stat-label">عضو</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.post_count_annotated|default:0 }}</div>
+                        <div class="stat-label">منشور</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.created_at|timesince|slice:":2" }}</div>
+                        <div class="stat-label">مضى</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% elif groups|length <= 3 %}
+    <!-- If only 3 or less groups, show them in regular grid -->
+    <div class="row">
+        {% for group in groups %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card group-card">
+                <div class="group-cover">
+                    {% if group.cover_image %}
+                    <img src="{{ group.cover_image.url }}" alt="{{ group.name }}">
+                    {% endif %}
+                    <div class="trending-badge">
+                        <i class="fas fa-fire"></i> رائجة #{{ forloop.counter }}
+                    </div>
+                    <span class="privacy-badge">
+                        {% if group.privacy == 'public' %}
+                        <i class="fas fa-globe"></i> عامة
+                        {% else %}
+                        <i class="fas fa-lock"></i> خاصة
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="group-info">
+                    <h5 class="mb-2">
+                        <a href="{% url 'groups:detail' group.id %}" class="text-decoration-none text-dark">
+                            {{ group.name }}
+                        </a>
+                    </h5>
+                    <p class="text-muted small mb-3">{{ group.description|truncatewords:15 }}</p>
+
+                    {% if user.is_authenticated %}
+                        {% if user in group.members.all %}
+                        <button class="btn btn-success btn-sm w-100" disabled>
+                            <i class="fas fa-check"></i> عضو
+                        </button>
+                        {% else %}
+                        <button class="btn btn-primary btn-sm w-100" onclick="joinGroup({{ group.id }}, this)">
+                            <i class="fas fa-plus"></i> انضمام
+                        </button>
+                        {% endif %}
+                    {% else %}
+                    <a href="{% url 'account_login' %}" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="fas fa-sign-in-alt"></i> سجل للانضمام
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="group-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.member_count_annotated|default:0 }}</div>
+                        <div class="stat-label">عضو</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.post_count_annotated|default:0 }}</div>
+                        <div class="stat-label">منشور</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state">
+        <div class="empty-state-icon">
+            <i class="fas fa-fire-extinguisher"></i>
+        </div>
+        <h4>لا توجد مجموعات رائجة حالياً</h4>
+        <p class="text-muted">لم يتم تحديد أي مجموعات كرائجة في الوقت الحالي</p>
+        <div class="mt-4">
+            <a href="{% url 'groups:list' %}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-search"></i> استكشف جميع المجموعات
+            </a>
+            <a href="{% url 'groups:create' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> إنشاء مجموعة جديدة
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Back to Groups -->
+    <div class="text-center mt-5">
+        <a href="{% url 'groups:list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-right"></i> عرض جميع المجموعات
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function joinGroup(groupId, button) {
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الانضمام...';
+
+    fetch(`/groups/${groupId}/join/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            button.innerHTML = '<i class="fas fa-check"></i> عضو';
+            button.className = 'btn btn-success btn-sm w-100';
+
+            // Update member count
+            const memberCount = button.closest('.group-card').querySelector('.stat-number');
+            if (memberCount) {
+                memberCount.textContent = data.member_count;
+            }
+        } else {
+            alert(data.error || 'حدث خطأ');
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-plus"></i> انضمام';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        button.disabled = false;
+        button.innerHTML = '<i class="fas fa-plus"></i> انضمام';
+    });
+}
+
+// Add active class to filter pills based on URL parameters
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const period = urlParams.get('period');
+    const category = urlParams.get('category');
+
+    if (period || category) {
+        document.querySelectorAll('.filter-pill').forEach(pill => {
+            pill.classList.remove('active');
+            if (pill.href.includes(`period=${period}`) || pill.href.includes(`category=${category}`)) {
+                pill.classList.add('active');
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

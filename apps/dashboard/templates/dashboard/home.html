@@ -1,0 +1,223 @@
+{% extends 'base.html' %}
+
+{% block title %}الصفحة الرئيسية - منصة الابتكار{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Welcome Section -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="welcome-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 20px; padding: 3rem; color: white; position: relative; overflow: hidden;">
+                <div style="position: absolute; top: -50px; right: -50px; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%;"></div>
+                <div style="position: absolute; bottom: -30px; left: -30px; width: 150px; height: 150px; background: rgba(255,255,255,0.05); border-radius: 50%;"></div>
+
+                <div class="position-relative">
+                    {% if user.is_authenticated %}
+                        <h1 class="display-4 fw-bold mb-3">مرحباً، {{ user.get_full_name|default:user.username }}! 👋</h1>
+                        <p class="lead mb-4">مرحباً بك في منصة الابتكار المؤسسي - معاً نحو مستقبل أكثر إبداعاً</p>
+
+                        <div class="row g-3 mt-3">
+                            <div class="col-md-3 col-6">
+                                <div class="stat-box" style="background: rgba(255,255,255,0.2); padding: 1.5rem; border-radius: 15px;">
+                                    <h3 class="h2 fw-bold mb-1">{{ user_points|default:"0" }}</h3>
+                                    <p class="mb-0">نقاطك</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="stat-box" style="background: rgba(255,255,255,0.2); padding: 1.5rem; border-radius: 15px;">
+                                    <h3 class="h2 fw-bold mb-1">{{ user_level|default:"1" }}</h3>
+                                    <p class="mb-0">مستواك</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="stat-box" style="background: rgba(255,255,255,0.2); padding: 1.5rem; border-radius: 15px;">
+                                    <h3 class="h2 fw-bold mb-1">{{ user_ideas|default:"0" }}</h3>
+                                    <p class="mb-0">أفكارك</p>
+                                </div>
+                            </div>
+                            <div class="col-md-3 col-6">
+                                <div class="stat-box" style="background: rgba(255,255,255,0.2); padding: 1.5rem; border-radius: 15px;">
+                                    <h3 class="h2 fw-bold mb-1">{{ user_projects|default:"0" }}</h3>
+                                    <p class="mb-0">مشاريعك</p>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <h1 class="display-4 fw-bold mb-3">مرحباً بك في منصة الابتكار المؤسسي 🚀</h1>
+                        <p class="lead mb-4">انضم إلينا وشارك أفكارك الإبداعية لبناء مستقبل أفضل</p>
+                        <div class="d-flex gap-3">
+                            <a href="{% url 'accounts:register' %}" class="btn btn-light btn-lg px-4">
+                                <i class="fas fa-user-plus me-2"></i> إنشاء حساب جديد
+                            </a>
+                            <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-lg px-4">
+                                <i class="fas fa-sign-in-alt me-2"></i> تسجيل الدخول
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    {% if user.is_authenticated %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="h4 mb-4">إجراءات سريعة</h2>
+            <div class="row g-3">
+                <div class="col-md-3 col-6">
+                    <a href="{% url 'ideas:submit' %}" class="text-decoration-none">
+                        <div class="action-card text-center p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); transition: all 0.3s;">
+                            <i class="fas fa-lightbulb fa-3x mb-3" style="color: #f39c12;"></i>
+                            <h5>شارك فكرة</h5>
+                            <p class="text-muted small mb-0">شارك أفكارك الإبداعية</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-3 col-6">
+                    <a href="{% url 'projects:create' %}" class="text-decoration-none">
+                        <div class="action-card text-center p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); transition: all 0.3s;">
+                            <i class="fas fa-project-diagram fa-3x mb-3" style="color: #3498db;"></i>
+                            <h5>أنشئ مشروع</h5>
+                            <p class="text-muted small mb-0">ابدأ مشروعاً جديداً</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-3 col-6">
+                    <a href="{% url 'events:list' %}" class="text-decoration-none">
+                        <div class="action-card text-center p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); transition: all 0.3s;">
+                            <i class="fas fa-calendar-alt fa-3x mb-3" style="color: #e74c3c;"></i>
+                            <h5>الفعاليات</h5>
+                            <p class="text-muted small mb-0">تصفح الفعاليات القادمة</p>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-md-3 col-6">
+                    <a href="{% url 'groups:list' %}" class="text-decoration-none">
+                        <div class="action-card text-center p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); transition: all 0.3s;">
+                            <i class="fas fa-users fa-3x mb-3" style="color: #27ae60;"></i>
+                            <h5>المجموعات</h5>
+                            <p class="text-muted small mb-0">انضم للمجموعات</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Platform Statistics -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h2 class="h4 mb-4">إحصائيات المنصة</h2>
+            <div class="row g-3">
+                <div class="col-md-3 col-6">
+                    <div class="stat-card p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); border-right: 4px solid #3498db;">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h3 class="h2 fw-bold mb-1" style="color: #3498db;">{{ total_users|default:"0" }}</h3>
+                                <p class="text-muted mb-0">المستخدمون</p>
+                            </div>
+                            <i class="fas fa-users fa-2x" style="color: #3498db; opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="stat-card p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); border-right: 4px solid #f39c12;">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h3 class="h2 fw-bold mb-1" style="color: #f39c12;">{{ total_ideas|default:"0" }}</h3>
+                                <p class="text-muted mb-0">الأفكار</p>
+                            </div>
+                            <i class="fas fa-lightbulb fa-2x" style="color: #f39c12; opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="stat-card p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); border-right: 4px solid #27ae60;">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h3 class="h2 fw-bold mb-1" style="color: #27ae60;">{{ total_projects|default:"0" }}</h3>
+                                <p class="text-muted mb-0">المشاريع</p>
+                            </div>
+                            <i class="fas fa-project-diagram fa-2x" style="color: #27ae60; opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="stat-card p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08); border-right: 4px solid #e74c3c;">
+                        <div class="d-flex align-items-center">
+                            <div class="flex-grow-1">
+                                <h3 class="h2 fw-bold mb-1" style="color: #e74c3c;">{{ total_events|default:"0" }}</h3>
+                                <p class="text-muted mb-0">الفعاليات</p>
+                            </div>
+                            <i class="fas fa-calendar-alt fa-2x" style="color: #e74c3c; opacity: 0.3;"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="row">
+        <div class="col-12">
+            <h2 class="h4 mb-4">مميزات المنصة</h2>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="feature-card h-100 p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08);">
+                        <div class="feature-icon mb-3" style="width: 60px; height: 60px; background: linear-gradient(135deg, #667eea, #764ba2); border-radius: 15px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-brain fa-xl text-white"></i>
+                        </div>
+                        <h5>مساعد ذكي</h5>
+                        <p class="text-muted">احصل على مساعدة فورية من مساعدنا الذكي المدعوم بالذكاء الاصطناعي</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card h-100 p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08);">
+                        <div class="feature-icon mb-3" style="width: 60px; height: 60px; background: linear-gradient(135deg, #f39c12, #e74c3c); border-radius: 15px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-trophy fa-xl text-white"></i>
+                        </div>
+                        <h5>نظام نقاط ومكافآت</h5>
+                        <p class="text-muted">اكسب نقاطاً وارتقِ في المستويات من خلال مشاركاتك وإنجازاتك</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card h-100 p-4" style="background: white; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.08);">
+                        <div class="feature-icon mb-3" style="width: 60px; height: 60px; background: linear-gradient(135deg, #27ae60, #16a085); border-radius: 15px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-users fa-xl text-white"></i>
+                        </div>
+                        <h5>تعاون فعّال</h5>
+                        <p class="text-muted">تواصل وتعاون مع زملائك لتحويل الأفكار إلى مشاريع ناجحة</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.action-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15) !important;
+}
+
+.stat-card {
+    transition: all 0.3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.12) !important;
+}
+
+.feature-card {
+    transition: all 0.3s;
+}
+
+.feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12) !important;
+}
+</style>
+{% endblock %}

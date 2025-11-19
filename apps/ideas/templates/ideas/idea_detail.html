@@ -1,0 +1,1188 @@
+
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ idea.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .idea-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 0;
+        margin-bottom: 30px;
+    }
+    .vote-button {
+        border: none;
+        background: #f8f9fa;
+        padding: 10px 20px;
+        border-radius: 25px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .vote-button:hover { transform: scale(1.1); }
+    .vote-button.active { background: #007bff; color: white; }
+    .vote-button.upvote.active { background: #28a745; }
+    .vote-button.downvote.active { background: #dc3545; }
+    .comment-box {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+    }
+    .comment-author {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    .idea-section {
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        margin-bottom: 20px;
+    }
+    .section-icon {
+        width: 40px;
+        height: 40px;
+        background: #007bff;
+        color: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 15px;
+    }
+    .contributor-avatar { width: 40px; height: 40px; border-radius: 50%; margin: 0 5px; }
+    .ai-evaluation {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px;
+        border-radius: 10px;
+    }
+    .ai-score { font-size: 3rem; font-weight: bold; }
+    .progress-bar-custom { height: 10px; border-radius: 5px; background: rgba(255,255,255,0.3); }
+    .progress-fill { height: 100%; border-radius: 5px; background: white; transition: width 1s ease; }
+    .action-buttons { position: sticky; top: 20px; }
+    .similar-idea-card {
+        border: 1px solid #e0e0e0; padding: 15px; border-radius: 8px; transition: all 0.3s;
+        text-decoration: none; color: inherit; display: block;
+    }
+    .similar-idea-card:hover { box-shadow: 0 5px 15px rgba(0,0,0,0.1); transform: translateY(-2px); }
+    .ip-badge { background: gold; color: #333; padding: 5px 15px; border-radius: 20px; font-weight: bold; }
+    .status-badge { padding: 8px 20px; border-radius: 20px; font-size: 16px; font-weight: 600; }
+    .status-draft { background: #6c757d; color: white; }
+    .status-submitted { background: #17a2b8; color: white; }
+    .status-under_review { background: #ffc107; color: #000; }
+    .status-approved { background: #28a745; color: white; }
+    .status-rejected { background: #dc3545; color: white; }
+    .status-in_progress { background: #007bff; color: white; }
+    .status-completed { background: #6f42c1; color: white; }
+
+    /* AI modal styles */
+    .criteria-section { border: 1px solid #dee2e6; border-radius: 8px; padding: 20px; background: #f8f9fa; }
+    .criteria-header { background: white; padding: 15px; border-radius: 5px; margin: -20px -20px 20px -20px; }
+    .sub-criteria { background: white; padding: 15px; border-radius: 5px; }
+    .sub-criteria-item { padding: 10px; border-left: 3px solid #007bff; background: #f8f9fa; border-radius: 3px; }
+    .weight-input, .sub-weight { border: 2px solid #28a745; }
+    .manual-input { border: 2px solid #ffc107; }
+    .form-check-label { width: 100%; }
+    .manual-score { background: #fff3cd; padding: 5px 10px; border-radius: 5px; }
+    .weights-preview { border: 2px dashed #6c757d; }
+    .bg-gradient-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .modal-xl { max-width: 90%; }
+    #evaluation-results .progress { height: 30px; }
+    #evaluation-results .progress-bar { font-size: 14px; font-weight: bold; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- رأس الفكرة -->
+<div class="idea-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="d-flex align-items-center mb-3">
+                    {% if idea.category %}
+                    <span class="badge" style="background: {{ idea.category.color|default:'#007bff' }}; font-size: 14px; padding: 8px 15px;">
+                        <i class="{{ idea.category.icon|default:'fas fa-folder' }}"></i> {{ idea.category.name }}
+                    </span>
+                    {% endif %}
+                    <span class="badge bg-light text-dark ms-2" style="font-size: 14px; padding: 8px 15px;">
+                        {{ idea.get_idea_type_display }}
+                    </span>
+                    {% if idea.is_intellectual_property %}
+                    <span class="ip-badge ms-2">
+                        <i class="fas fa-certificate"></i> ملكية فكرية مسجلة
+                    </span>
+                    {% endif %}
+                </div>
+
+                <h1 class="mb-3">{{ idea.title }}</h1>
+
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-user-circle fa-3x me-3"></i>
+                    <div>
+                        <h5 class="mb-0">
+                            {% if idea.submitter.first_name or idea.submitter.last_name %}
+                                {{ idea.submitter.first_name }} {{ idea.submitter.last_name }}
+                            {% else %}
+                                {{ idea.submitter.username }}
+                            {% endif %}
+                        </h5>
+                        <small>{{ idea.created_at|date:"j F Y" }}</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4 text-end">
+                <div class="d-flex justify-content-end align-items-center gap-3">
+                    {% if user.is_authenticated and user != idea.submitter %}
+                    <div class="text-center">
+                        <button class="vote-button upvote {% if user_vote == 'up' %}active{% endif %}"
+                                data-vote="up" data-idea="{{ idea.id }}" onclick="voteIdea('up')">
+                            <i class="fas fa-thumbs-up"></i> <span class="vote-count">{{ idea.upvotes.count }}</span>
+                        </button>
+                    </div>
+                    <div class="text-center">
+                        <button class="vote-button downvote {% if user_vote == 'down' %}active{% endif %}"
+                                data-vote="down" data-idea="{{ idea.id }}" onclick="voteIdea('down')">
+                            <i class="fas fa-thumbs-down"></i> <span class="vote-count">{{ idea.downvotes.count }}</span>
+                        </button>
+                    </div>
+                    {% else %}
+                    <div class="text-center">
+                        <span class="text-white">
+                            <i class="fas fa-thumbs-up"></i> {{ idea.upvotes.count }}
+                            <i class="fas fa-thumbs-down ms-3"></i> {{ idea.downvotes.count }}
+                        </span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="mt-3">
+                    <span class="status-badge status-{{ idea.status }}">
+                        {{ idea.get_status_display }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <div class="row">
+        <!-- المحتوى الرئيسي -->
+        <div class="col-md-8">
+            <!-- الوصف -->
+            <div class="idea-section">
+                <div class="section-icon"><i class="fas fa-info"></i></div>
+                <h4>وصف الفكرة</h4>
+                <p>{{ idea.description|linebreaks|default:"لم يتم إضافة وصف لهذه الفكرة" }}</p>
+            </div>
+
+            {% if idea.problem_statement %}
+            <div class="idea-section">
+                <div class="section-icon" style="background: #dc3545;"><i class="fas fa-exclamation-triangle"></i></div>
+                <h4>المشكلة</h4>
+                <p>{{ idea.problem_statement|linebreaks }}</p>
+            </div>
+            {% endif %}
+
+            {% if idea.proposed_solution %}
+            <div class="idea-section">
+                <div class="section-icon" style="background: #28a745;"><i class="fas fa-lightbulb"></i></div>
+                <h4>الحل المقترح</h4>
+                <p>{{ idea.proposed_solution|linebreaks }}</p>
+            </div>
+            {% endif %}
+
+            {% if idea.expected_impact %}
+            <div class="idea-section">
+                <div class="section-icon" style="background: #ffc107;"><i class="fas fa-chart-line"></i></div>
+                <h4>الأثر المتوقع</h4>
+                <p>{{ idea.expected_impact|linebreaks }}</p>
+            </div>
+            {% endif %}
+
+            {% if idea.contributors.count %}
+            <div class="idea-section">
+                <h4><i class="fas fa-users"></i> المساهمون</h4>
+                <div class="d-flex flex-wrap">
+                    {% for contributor in idea.contributors.all %}
+                    <div class="text-center m-2">
+                        <i class="fas fa-user-circle fa-3x text-muted"></i>
+                        <p class="small mb-0">{{ contributor.get_full_name|default:contributor.username }}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- التعليقات -->
+            <div class="idea-section">
+                <h4><i class="fas fa-comments"></i> التعليقات ({{ idea.comments.count }})</h4>
+
+                {% if user.is_authenticated %}
+                <form method="post" action="{% url 'ideas:comment' idea.id %}" class="mb-4">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <textarea name="content" class="form-control" rows="3" placeholder="اكتب تعليقك هنا..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane"></i> أضف تعليق
+                    </button>
+                </form>
+                {% else %}
+                <div class="alert alert-info">
+                    <a href="{% url 'account_login' %}">سجل دخولك</a> لإضافة تعليق
+                </div>
+                {% endif %}
+
+                {% for comment in comments_page %}
+                <div class="comment-box">
+                    <div class="comment-author">
+                        <i class="fas fa-user-circle fa-2x text-muted"></i>
+                        <div>
+                            <strong>{{ comment.author.get_full_name|default:comment.author.username }}</strong>
+                            <small class="text-muted d-block">{{ comment.created_at|date:"j F Y - g:i A" }}</small>
+                        </div>
+                    </div>
+                    <p class="mb-0">{{ comment.content|linebreaks }}</p>
+                </div>
+                {% empty %}
+                <p class="text-muted text-center">لا توجد تعليقات بعد. كن أول من يعلق!</p>
+                {% endfor %}
+
+                {% if comments_page.has_other_pages %}
+                <nav>
+                    <ul class="pagination justify-content-center">
+                        {% if comments_page.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ comments_page.previous_page_number }}">السابق</a>
+                        </li>
+                        {% endif %}
+
+                        {% for num in comments_page.paginator.page_range %}
+                        <li class="page-item {% if comments_page.number == num %}active{% endif %}">
+                            <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                        </li>
+                        {% endfor %}
+
+                        {% if comments_page.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ comments_page.next_page_number }}">التالي</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+
+            <!-- قسم التقييم بالذكاء الاصطناعي -->
+{% if idea.ai_evaluations.exists %}
+<div class="idea-section">
+    <div class="section-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <i class="fas fa-robot"></i>
+    </div>
+    <h4>التقييم بالذكاء الاصطناعي</h4>
+
+    {% with idea.ai_evaluations.first as latest_eval %}
+    <div class="ai-evaluation-summary">
+        <div class="row align-items-center">
+            <div class="col-md-3 text-center">
+                <div class="score-circle-small">
+                    <div class="score-value">{{ latest_eval.total_score|floatformat:1 }}%</div>
+                    <div class="score-label">النتيجة الإجمالية</div>
+                </div>
+            </div>
+
+            <div class="col-md-9">
+                <div class="evaluation-details">
+                    <h5 class="mb-3">آخر تقييم</h5>
+
+                    <!-- تفاصيل المعايير -->
+                    <div class="criteria-bars mb-3">
+                        <div class="criteria-bar mb-2">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span><i class="fas fa-chart-line text-primary"></i> الأثر المتوقع</span>
+                                <span>{{ latest_eval.impact_score|floatformat:1 }}%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: {{ latest_eval.impact_score }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="criteria-bar mb-2">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span><i class="fas fa-cogs text-success"></i> القابلية والنطاق</span>
+                                <span>{{ latest_eval.feasibility_score|floatformat:1 }}%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-success" style="width: {{ latest_eval.feasibility_score }}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="criteria-bar mb-2">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span><i class="fas fa-lightbulb text-warning"></i> الابتكار</span>
+                                <span>{{ latest_eval.innovation_score|floatformat:1 }}%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar bg-warning" style="width: {{ latest_eval.innovation_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- الملخص التنفيذي -->
+                    {% if latest_eval.executive_summary %}
+                    <div class="alert alert-light">
+                        <h6 class="mb-2"><i class="fas fa-file-alt"></i> الملخص التنفيذي</h6>
+                        <p class="mb-0">{{ latest_eval.executive_summary|truncatewords:30 }}</p>
+                    </div>
+                    {% endif %}
+
+                    <!-- معلومات التقييم -->
+                    <div class="evaluation-meta text-muted small">
+                        <i class="fas fa-user"></i> {{ latest_eval.evaluator.get_full_name|default:latest_eval.evaluator.username }}
+                        <span class="mx-2">|</span>
+                        <i class="fas fa-calendar"></i> {{ latest_eval.created_at|date:"j F Y" }}
+                        <span class="mx-2">|</span>
+                        <i class="fas fa-microchip"></i> {{ latest_eval.model_used|upper }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- أزرار الإجراءات -->
+        <div class="mt-3 text-center">
+            <a href="{% url 'ideas:ai_evaluation_result' idea.id latest_eval.id %}"
+               class="btn btn-primary btn-sm">
+                <i class="fas fa-eye"></i> عرض التفاصيل الكاملة
+            </a>
+            <a href="{% url 'ideas:ai_evaluation_history' idea.id %}"
+               class="btn btn-info btn-sm">
+                <i class="fas fa-history"></i> سجل التقييمات ({{ idea.ai_evaluations.count }})
+            </a>
+            <a href="{% url 'ideas:ai_evaluation_form' idea.id %}"
+               class="btn btn-success btn-sm">
+                <i class="fas fa-plus"></i> تقييم جديد
+            </a>
+        </div>
+    </div>
+    {% endwith %}
+</div>
+{% else %}
+<!-- لم يتم التقييم بعد -->
+<div class="idea-section">
+    <div class="section-icon" style="background: #6c757d;">
+        <i class="fas fa-robot"></i>
+    </div>
+    <h4>التقييم بالذكاء الاصطناعي</h4>
+    <div class="text-center py-4">
+        <p class="text-muted mb-3">لم يتم تقييم هذه الفكرة بالذكاء الاصطناعي بعد</p>
+        <a href="{% url 'ideas:ai_evaluation_form' idea.id %}" class="btn btn-primary">
+            <i class="fas fa-robot"></i> ابدأ التقييم الآن
+        </a>
+    </div>
+</div>
+{% endif %}
+
+<style>
+.score-circle-small {
+    width: 120px;
+    height: 120px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    margin: 0 auto;
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+}
+
+.score-value {
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+.score-label {
+    font-size: 0.8rem;
+    opacity: 0.9;
+}
+
+.ai-evaluation-summary {
+    background: #f8f9fa;
+    padding: 25px;
+    border-radius: 10px;
+    margin-top: 20px;
+}
+
+.criteria-bars {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+}
+
+.evaluation-meta {
+    padding-top: 15px;
+    border-top: 1px solid #dee2e6;
+    margin-top: 15px;
+}
+</style>
+        </div>
+
+        <!-- الشريط الجانبي -->
+        <div class="col-md-4">
+<!-- في قسم أزرار الإجراءات في idea_detail.html -->
+<div class="action-buttons">
+    {% if can_edit %}
+    <a href="{% url 'ideas:edit' idea.id %}" class="btn btn-warning w-100 mb-2">
+        <i class="fas fa-edit"></i> تعديل الفكرة
+    </a>
+    {% endif %}
+
+    {% if can_evaluate %}
+    <a href="{% url 'ideas:evaluate' idea.id %}" class="btn btn-info w-100 mb-2">
+        <i class="fas fa-clipboard-check"></i> تقييم عادي
+    </a>
+    {% endif %}
+
+    <!-- زر التقييم بالذكاء الاصطناعي -->
+    {% if user.is_authenticated %}
+    <a href="{% url 'ideas:ai_evaluation_form' idea.id %}" class="btn btn-primary w-100 mb-2">
+        <i class="fas fa-robot"></i> تقييم بالذكاء الاصطناعي
+    </a>
+    {% endif %}
+
+    <!-- عرض آخر تقييم  إن وجد -->
+    {% if idea.ai_score %}
+    <div class="alert alert-info mt-3">
+        <h6><i class="fas fa-chart-line"></i> آخر تقييم </h6>
+        <div class="d-flex justify-content-between align-items-center">
+            <span>النتيجة: <strong>{{ idea.ai_score|floatformat:1 }}%</strong></span>
+            <a href="{% url 'ideas:evaluation_history' idea.id %}" class="btn btn-sm btn-outline-info">
+                عرض التفاصيل
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if user.is_staff %}
+        {% if idea.status != 'approved' %}
+        <button class="btn btn-success w-100 mb-2" onclick="approveIdea({{ idea.id }})">
+            <i class="fas fa-check"></i> اعتماد الفكرة
+        </button>
+        {% endif %}
+
+        {% if idea.status != 'rejected' %}
+        <button class="btn btn-danger w-100 mb-2" onclick="rejectIdea({{ idea.id }})">
+            <i class="fas fa-times"></i> رفض الفكرة
+        </button>
+        {% endif %}
+    {% endif %}
+</div>
+
+            {% if idea.tags.count %}
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-tags"></i> الوسوم</h5>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for tag in idea.tags.all %}
+                        <a href="{% url 'ideas:search' %}?q={{ tag.name }}" class="badge bg-secondary text-decoration-none">{{ tag.name }}</a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            {% if idea.attachments %}
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-paperclip"></i> المرفقات</h5>
+                    <a href="{{ idea.attachments.url }}" class="btn btn-outline-primary btn-sm w-100" download>
+                        <i class="fas fa-download"></i> تحميل المرفقات
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-info-circle"></i> معلومات</h5>
+                    <small class="text-muted">
+                        <div class="mb-2">
+                            <i class="fas fa-user"></i> المقدم:
+                            <strong>{{ idea.submitter.get_full_name|default:idea.submitter.username }}</strong>
+                        </div>
+                        <div class="mb-2">
+                            <i class="fas fa-calendar-plus"></i> تاريخ الإنشاء:
+                            <strong>{{ idea.created_at|date:"j F Y" }}</strong>
+                        </div>
+                        <div class="mb-2">
+                            <i class="fas fa-calendar-check"></i> آخر تحديث:
+                            <strong>{{ idea.updated_at|date:"j F Y" }}</strong>
+                        </div>
+                        {% if idea.ip_registration_date %}
+                        <div class="mb-2">
+                            <i class="fas fa-certificate"></i> تاريخ تسجيل الملكية:
+                            <strong>{{ idea.ip_registration_date|date:"j F Y" }}</strong>
+                        </div>
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+
+            {% if similar_ideas %}
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-lightbulb"></i> أفكار مشابهة</h5>
+                    {% for similar in similar_ideas %}
+                    <a href="{% url 'ideas:detail' similar.id %}" class="similar-idea-card mb-2">
+                        <h6 class="mb-1">{{ similar.title|truncatechars:40 }}</h6>
+                        <small class="text-muted">بواسطة {{ similar.submitter.username }}</small>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal التقييم بالذكاء الاصطناعي -->
+<div class="modal fade" id="aiEvaluationModal" tabindex="-1" aria-labelledby="aiEvaluationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-gradient-primary text-white">
+                <h5 class="modal-title" id="aiEvaluationModalLabel">
+                    <i class="fas fa-robot"></i> تقييم الفكرة بالذكاء الاصطناعي
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- معلومات الفكرة -->
+                <div class="alert alert-info mb-4">
+                    <h6 class="mb-2"><strong>الفكرة:</strong> <span id="eval-idea-title"></span></h6>
+                    <small class="text-muted">سيتم تقييم الفكرة بناءً على المعايير المحددة أدناه</small>
+                </div>
+
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">جاري التحميل...</span>
+                    </div>
+                    <p class="mt-3">جاري تحميل نموذج التقييم...</p>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bg-gradient-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.modal-xl {
+    max-width: 90%;
+}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// --- CSRF helpers (مطلوب لطلبات fetch) ---
+function getCookie(name) {
+    const m = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)');
+    return m ? m.pop() : '';
+}
+function getCsrfToken() {
+    const fromInput = document.querySelector('[name=csrfmiddlewaretoken]');
+    return (fromInput && fromInput.value) || getCookie('csrftoken');
+}
+
+// التصويت على الفكرة
+function voteIdea(voteType) {
+    const ideaId = {{ idea.id }};
+    fetch(`/ideas/${ideaId}/vote/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': getCsrfToken()
+        },
+        body: `vote_type=${encodeURIComponent(voteType)}`
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            const upvoteBtn = document.querySelector('.vote-button.upvote');
+            const downvoteBtn = document.querySelector('.vote-button.downvote');
+            upvoteBtn.classList.remove('active');
+            downvoteBtn.classList.remove('active');
+            if (data.action === 'upvoted') upvoteBtn.classList.add('active');
+            else if (data.action === 'downvoted') downvoteBtn.classList.add('active');
+            upvoteBtn.querySelector('.vote-count').textContent = data.upvotes;
+            downvoteBtn.querySelector('.vote-count').textContent = data.downvotes;
+        } else {
+            alert(data.error || 'حدث خطأ');
+        }
+    })
+    .catch(() => alert('حدث خطأ في التصويت'));
+}
+
+// اعتماد الفكرة
+function approveIdea(ideaId) {
+    if (!confirm('هل أنت متأكد من اعتماد هذه الفكرة؟')) return;
+    fetch(`/ideas/${ideaId}/approve/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() }
+    })
+    .then(r => r.json())
+    .then(d => { if (d.success) location.reload(); });
+}
+
+// رفض الفكرة
+function rejectIdea(ideaId) {
+    if (!confirm('هل أنت متأكد من رفض هذه الفكرة؟')) return;
+    fetch(`/ideas/${ideaId}/reject/`, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCsrfToken() }
+    })
+    .then(r => r.json())
+    .then(d => { if (d.success) location.reload(); });
+}
+
+// شريط التقدم (إن وُجد)
+document.addEventListener('DOMContentLoaded', function() {
+    const progressFill = document.querySelector('.progress-fill');
+    if (progressFill) {
+        setTimeout(function() {
+            progressFill.style.width = '{{ idea.ai_score }}%';
+        }, 500);
+    }
+});
+
+// نظام التقييم بالذكاء الاصطناعي
+class AIEvaluationSystem {
+    constructor(ideaId, ideaData) {
+        this.ideaId = ideaId;
+        this.ideaData = ideaData;
+        this.criteria = this.initializeCriteria();
+        this.setupEventListeners();
+    }
+
+    initializeCriteria() {
+        return {
+            impact: {
+                weight: 40,
+                subcriteria: {
+                    visionAlignment: { id: 'vision-alignment', weight: 40, manual: false, score: null },
+                    strategicGoals: { id: 'strategic-goals', weight: 40, manual: false, score: null },
+                    challenges: { id: 'challenges', weight: 20, manual: false, score: null }
+                }
+            },
+            feasibility: {
+                weight: 30,
+                subcriteria: {
+                    resources: { id: 'resources', weight: 40, manual: false, score: null },
+                    scalability: { id: 'scalability', weight: 20, manual: false, score: null },
+                    implementationSpeed: { id: 'implementation-speed', weight: 40, manual: false, score: null }
+                }
+            },
+            innovation: {
+                weight: 30,
+                subcriteria: {
+                    novelty: { id: 'novelty', weight: 30, manual: false, score: null },
+                    sustainability: { id: 'sustainability', weight: 30, manual: false, score: null },
+                    transformation: { id: 'transformation', weight: 40, manual: false, score: null }
+                }
+            }
+        };
+    }
+
+    setupEventListeners() {
+        document.getElementById('impact-weight').addEventListener('change', () => this.updateMainWeights());
+        document.getElementById('feasibility-weight').addEventListener('change', () => this.updateMainWeights());
+        document.getElementById('innovation-weight').addEventListener('change', () => this.updateMainWeights());
+        document.querySelectorAll('.manual-check').forEach(cb => cb.addEventListener('change', (e) => this.toggleManualInput(e)));
+        document.getElementById('startEvaluationBtn').addEventListener('click', () => this.startEvaluation());
+        document.getElementById('resetEvaluationBtn').addEventListener('click', () => this.resetForm());
+    }
+
+    updateMainWeights() {
+        const impactWeight = parseFloat(document.getElementById('impact-weight').value) || 0;
+        const feasibilityWeight = parseFloat(document.getElementById('feasibility-weight').value) || 0;
+        const innovationWeight = parseFloat(document.getElementById('innovation-weight').value) || 0;
+        const total = impactWeight + feasibilityWeight + innovationWeight;
+
+        document.getElementById('preview-impact').textContent = impactWeight;
+        document.getElementById('preview-feasibility').textContent = feasibilityWeight;
+        document.getElementById('preview-innovation').textContent = innovationWeight;
+
+        const warning = document.getElementById('weights-warning');
+        if (Math.abs(total - 100) > 0.01) {
+            warning.style.display = 'block';
+            warning.innerHTML = `<i class="fas fa-exclamation-triangle"></i> مجموع الأوزان = ${total}% (يجب أن يساوي 100%)`;
+        } else {
+            warning.style.display = 'none';
+        }
+
+        this.criteria.impact.weight = impactWeight;
+        this.criteria.feasibility.weight = feasibilityWeight;
+        this.criteria.innovation.weight = innovationWeight;
+    }
+
+    toggleManualInput(event) {
+        const checkbox = event.target;
+        const criteriaItem = checkbox.closest('.sub-criteria-item');
+        const manualScoreDiv = criteriaItem.querySelector('.manual-score');
+        const manualInput = criteriaItem.querySelector('.manual-input');
+        const mainCheckbox = criteriaItem.querySelector('.form-check-input:not(.manual-check)');
+
+        if (checkbox.checked) {
+            manualScoreDiv.style.display = 'flex';
+            manualInput.disabled = false;
+            mainCheckbox.disabled = true;
+        } else {
+            manualScoreDiv.style.display = 'none';
+            manualInput.disabled = true;
+            manualInput.value = '';
+            mainCheckbox.disabled = false;
+        }
+    }
+
+    async startEvaluation() {
+        const btn = document.getElementById('startEvaluationBtn');
+        const originalText = btn.innerHTML;
+
+        try {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>جاري التقييم...';
+
+            const evaluationData = this.collectEvaluationData();
+            if (!this.validateData(evaluationData)) throw new Error('يرجى التحقق من البيانات المدخلة');
+
+            const results = await this.performEvaluation(evaluationData);
+            this.displayResults(results);
+
+        } catch (error) {
+            this.showError(error.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    }
+
+    collectEvaluationData() {
+        const data = {
+            ideaId: this.ideaId,
+            ideaData: this.ideaData,
+            criteria: {},
+            model: document.getElementById('openai-model').value,
+            language: document.getElementById('evaluation-language').value
+        };
+
+        data.criteria.impact = { weight: this.criteria.impact.weight, subcriteria: [] };
+        if (document.getElementById('vision-alignment').checked) {
+            data.criteria.impact.subcriteria.push({
+                name: 'vision_alignment',
+                description: 'مشروعية الفكرة والتوافق مع رؤية خطة الفجيرة 2026',
+                weight: 40,
+                manual: document.getElementById('vision-manual').checked,
+                manualScore: document.getElementById('vision-manual').checked ?
+                    parseFloat(document.querySelector('#vision-alignment').closest('.sub-criteria-item').querySelector('.manual-input').value) : null
+            });
+        }
+        if (document.getElementById('strategic-goals').checked) {
+            data.criteria.impact.subcriteria.push({
+                name: 'strategic_goals',
+                description: 'تحقيق الأهداف الإستراتيجية للجهة الحكومية',
+                weight: 40,
+                manual: document.getElementById('strategic-manual').checked,
+                manualScore: document.getElementById('strategic-manual').checked ?
+                    parseFloat(document.querySelector('#strategic-goals').closest('.sub-criteria-item').querySelector('.manual-input').value) : null
+            });
+        }
+        if (document.getElementById('challenges').checked) {
+            data.criteria.impact.subcriteria.push({
+                name: 'challenges',
+                description: 'معالجة التحديات التي تواجه المتعاملين بشكل جذري',
+                weight: 20,
+                manual: document.getElementById('challenges-manual').checked,
+                manualScore: document.getElementById('challenges-manual').checked ?
+                    parseFloat(document.querySelector('#challenges').closest('.sub-criteria-item').querySelector('.manual-input').value) : null
+            });
+        }
+
+        data.criteria.feasibility = { weight: this.criteria.feasibility.weight, subcriteria: [] };
+        if (document.getElementById('resources').checked) {
+            data.criteria.feasibility.subcriteria.push({
+                name: 'resources',
+                description: 'توفر الموارد المالية والبشرية والتقنية اللازمة',
+                weight: 40,
+                manual: document.getElementById('resources-manual').checked,
+                manualScore: document.getElementById('resources-manual').checked ?
+                    parseFloat(document.querySelector('#resources').closest('.sub-criteria-item').querySelector('.manual-input').value) : null
+            });
+        }
+        if (document.getElementById('scalability').checked) {
+            data.criteria.feasibility.subcriteria.push({
+                name: 'scalability',
+                description: 'قابلية التطبيق على أنشطة أو مجالات عمل أخرى',
+                weight: 20,
+                manual: document.getElementById('scalability-manual').checked,
+                manualScore: document.getElementById('scalability-manual').checked ?
+                    parseFloat(document.querySelector('#scalability').closest('.sub-criteria-item').querySelector('.manual-input').value) : null
+            });
+        }
+        if (document.getElementById('implementation-speed').checked) {
+            data.criteria.feasibility.subcriteria.push({
+                name: 'implementation_speed',
+                description: 'سرعة تطبيق الفكرة',
+                weight: 40,
+                manual: document.getElementById('speed-manual').checked,
+                manualScore: document.getElementById('speed-manual').checked ?
+                    parseFloat(document.querySelector('#implementation-speed').closest('.sub-criteria-item').querySelector('.manual-input').value) : null
+            });
+        }
+
+        data.criteria.innovation = { weight: this.criteria.innovation.weight, subcriteria: [] };
+        if (document.getElementById('novelty').checked) {
+            data.criteria.innovation.subcriteria.push({
+                name: 'novelty',
+                description: 'الفكرة جديدة كلياً واستثنائية',
+                weight: 30,
+                manual: document.getElementById('novelty-manual').checked,
+                manualScore: document.getElementById('novelty-manual').checked ?
+                    parseFloat(document.querySelector('#novelty').closest('.sub-criteria-item').querySelector('.manual-input').value) : null
+            });
+        }
+        if (document.getElementById('sustainability').checked) {
+            data.criteria.innovation.subcriteria.push({
+                name: 'sustainability',
+                description: 'استمرارية تطبيق الفكرة',
+                weight: 30,
+                manual: document.getElementById('sustainability-manual').checked,
+                manualScore: document.getElementById('sustainability-manual').checked ?
+                    parseFloat(document.querySelector('#sustainability').closest('.sub-criteria-item').querySelector('.manual-input').value) : null
+            });
+        }
+        if (document.getElementById('transformation').checked) {
+            data.criteria.innovation.subcriteria.push({
+                name: 'transformation',
+                description: 'إحداث تغيير جذري في طبيعة عمل الجهة',
+                weight: 40,
+                manual: document.getElementById('transformation-manual').checked,
+                manualScore: document.getElementById('transformation-manual').checked ?
+                    parseFloat(document.querySelector('#transformation').closest('.sub-criteria-item').querySelector('.manual-input').value) : null
+            });
+        }
+
+        return data;
+    }
+
+    validateData(data) {
+        let hasActiveCriteria = false;
+        for (const category of ['impact', 'feasibility', 'innovation']) {
+            if (data.criteria[category].subcriteria.length > 0) {
+                hasActiveCriteria = true;
+                for (const criterion of data.criteria[category].subcriteria) {
+                    if (criterion.manual && (criterion.manualScore === null || isNaN(criterion.manualScore) || criterion.manualScore < 0 || criterion.manualScore > 100)) {
+                        this.showError(`يرجى إدخال قيمة صحيحة للتقييم اليدوي (0-100) للمعيار: ${criterion.description}`);
+                        return false;
+                    }
+                }
+            }
+        }
+        if (!hasActiveCriteria) { this.showError('يرجى اختيار معيار واحد على الأقل للتقييم'); return false; }
+
+        const totalWeight = data.criteria.impact.weight + data.criteria.feasibility.weight + data.criteria.innovation.weight;
+        if (Math.abs(totalWeight - 100) > 0.01) { this.showError('مجموع أوزان المعايير الرئيسية يجب أن يساوي 100%'); return false; }
+        return true;
+    }
+
+    async performEvaluation(data) {
+        const response = await fetch(`/ideas/${this.ideaId}/ai-evaluate/`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+            body: JSON.stringify(data)
+        });
+        if (!response.ok) {
+            let error = {};
+            try { error = await response.json(); } catch (e) {}
+            throw new Error(error.message || 'حدث خطأ في التقييم');
+        }
+        return await response.json();
+    }
+
+    displayResults(results) {
+        const resultsContainer = document.querySelector('#evaluation-results .results-container');
+        const resultsSection = document.getElementById('evaluation-results');
+
+        let html = `
+            <div class="overall-score text-center mb-4">
+                <h2 class="display-4 mb-3">النتيجة الإجمالية</h2>
+                <div class="score-circle mx-auto" style="width: 200px; height: 200px; position: relative;">
+                    <canvas id="scoreCanvas" width="200" height="200"></canvas>
+                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                        <span class="display-1 font-weight-bold">${results.totalScore.toFixed(1)}</span>
+                        <small class="d-block">من 100</small>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <span class="badge ${this.getScoreBadgeClass(results.totalScore)} fs-5 px-4 py-2">
+                        ${this.getScoreLabel(results.totalScore)}
+                    </span>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <h5 class="mb-3">تفاصيل التقييم</h5>
+
+            <div class="criterion-detail mb-4">
+                <h6 class="text-primary mb-3"><i class="fas fa-chart-line"></i> الأثر المتوقع (${results.impact.weight}%)</h6>
+                <div class="progress mb-2" style="height: 25px;">
+                    <div class="progress-bar bg-primary" role="progressbar" style="width: ${results.impact.score}%">
+                        ${results.impact.score.toFixed(1)}%
+                    </div>
+                </div>
+                <ul class="list-unstyled ms-3 mt-2">
+                    ${this.renderSubcriteria(results.impact.subcriteria)}
+                </ul>
+                ${results.impact.feedback ? `<div class="alert alert-info mt-2"><small>${results.impact.feedback}</small></div>` : ''}
+            </div>
+
+            <div class="criterion-detail mb-4">
+                <h6 class="text-success mb-3"><i class="fas fa-cogs"></i> القابلية والنطاق (${results.feasibility.weight}%)</h6>
+                <div class="progress mb-2" style="height: 25px;">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: ${results.feasibility.score}%">
+                        ${results.feasibility.score.toFixed(1)}%
+                    </div>
+                </div>
+                <ul class="list-unstyled ms-3 mt-2">
+                    ${this.renderSubcriteria(results.feasibility.subcriteria)}
+                </ul>
+                ${results.feasibility.feedback ? `<div class="alert alert-success mt-2"><small>${results.feasibility.feedback}</small></div>` : ''}
+            </div>
+
+            <div class="criterion-detail mb-4">
+                <h6 class="text-warning mb-3"><i class="fas fa-lightbulb"></i> الابتكار (${results.innovation.weight}%)</h6>
+                <div class="progress mb-2" style="height: 25px;">
+                    <div class="progress-bar bg-warning" role="progressbar" style="width: ${results.innovation.score}%">
+                        ${results.innovation.score.toFixed(1)}%
+                    </div>
+                </div>
+                <ul class="list-unstyled ms-3 mt-2">
+                    ${this.renderSubcriteria(results.innovation.subcriteria)}
+                </ul>
+                ${results.innovation.feedback ? `<div class="alert alert-warning mt-2"><small>${results.innovation.feedback}</small></div>` : ''}
+            </div>
+
+            ${results.recommendations ? `
+            <div class="recommendations mt-4">
+                <h5 class="mb-3"><i class="fas fa-tasks"></i> التوصيات</h5>
+                <div class="alert alert-light">${results.recommendations}</div>
+            </div>` : ''}
+
+            ${results.executiveSummary ? `
+            <div class="executive-summary mt-4">
+                <h5 class="mb-3"><i class="fas fa-file-alt"></i> الملخص التنفيذي</h5>
+                <div class="card"><div class="card-body">${results.executiveSummary}</div></div>
+            </div>` : ''}
+
+            <div class="mt-4 text-center">
+                <button class="btn btn-success me-2" onclick="aiEvalSystem.saveResults(${JSON.stringify(results).replace(/"/g, '&quot;')})">
+                    <i class="fas fa-save"></i> حفظ النتائج
+                </button>
+                <button class="btn btn-info me-2" onclick="aiEvalSystem.exportResults(${JSON.stringify(results).replace(/"/g, '&quot;')})">
+                    <i class="fas fa-download"></i> تصدير PDF
+                </button>
+                <button class="btn btn-primary" onclick="aiEvalSystem.shareResults(${JSON.stringify(results).replace(/"/g, '&quot;')})">
+                    <i class="fas fa-share-alt"></i> مشاركة
+                </button>
+            </div>
+        `;
+
+        resultsContainer.innerHTML = html;
+        resultsSection.style.display = 'block';
+        this.drawScoreCircle(results.totalScore);
+        resultsSection.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    renderSubcriteria(subcriteria) {
+        if (!subcriteria || subcriteria.length === 0) return '';
+        return subcriteria.map(c => `
+            <li class="mb-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span>${c.description}</span>
+                    <div>
+                        ${c.manual ? '<span class="badge bg-warning me-2">يدوي</span>' : '<span class="badge bg-info me-2">AI</span>'}
+                        <span class="badge bg-secondary">${(c.score ?? 0).toFixed(1)}%</span>
+                    </div>
+                </div>
+                ${c.details ? `<small class="text-muted d-block mt-1">${c.details}</small>` : ''}
+            </li>
+        `).join('');
+    }
+
+    drawScoreCircle(score) {
+        const canvas = document.getElementById('scoreCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const centerX = canvas.width / 2, centerY = canvas.height / 2, radius = 90;
+
+        ctx.beginPath(); ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+        ctx.strokeStyle = '#e0e0e0'; ctx.lineWidth = 15; ctx.stroke();
+
+        const angle = (score / 100) * 2 * Math.PI - Math.PI / 2;
+        ctx.beginPath(); ctx.arc(centerX, centerY, radius, -Math.PI / 2, angle);
+        ctx.strokeStyle = this.getScoreColor(score); ctx.lineWidth = 15; ctx.lineCap = 'round'; ctx.stroke();
+    }
+
+    getScoreColor(score) {
+        if (score >= 80) return '#28a745';
+        if (score >= 60) return '#ffc107';
+        if (score >= 40) return '#fd7e14';
+        return '#dc3545';
+    }
+
+    getScoreBadgeClass(score) {
+        if (score >= 80) return 'bg-success';
+        if (score >= 60) return 'bg-warning text-dark';
+        if (score >= 40) return 'bg-warning text-dark';
+        return 'bg-danger';
+    }
+
+    getScoreLabel(score) {
+        if (score >= 80) return 'ممتاز';
+        if (score >= 60) return 'جيد';
+        if (score >= 40) return 'مقبول';
+        return 'يحتاج تحسين';
+    }
+
+    async saveResults(results) {
+        try {
+            const response = await fetch(`/ideas/${this.ideaId}/save-ai-evaluation/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify(results)
+            });
+            if (response.ok) {
+                this.showSuccess('تم حفظ النتائج بنجاح');
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                throw new Error('فشل حفظ النتائج');
+            }
+        } catch (error) {
+            this.showError(error.message);
+        }
+    }
+
+    async exportResults(results) {
+        try {
+            const response = await fetch(`/ideas/${this.ideaId}/export-evaluation/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrfToken() },
+                body: JSON.stringify(results)
+            });
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `evaluation_${this.ideaId}_${Date.now()}.pdf`;
+                a.click();
+                window.URL.revokeObjectURL(url);
+            } else {
+                throw new Error('فشل تصدير النتائج');
+            }
+        } catch (error) {
+            this.showError(error.message || 'فشل تصدير النتائج');
+        }
+    }
+
+    shareResults(results) {
+        const shareData = {
+            title: `نتائج تقييم الفكرة: ${this.ideaData.title}`,
+            text: `النتيجة الإجمالية: ${results.totalScore.toFixed(1)}%`,
+            url: window.location.href
+        };
+        if (navigator.share) {
+            navigator.share(shareData)
+                .then(() => this.showSuccess('تم المشاركة بنجاح'))
+                .catch(() => {});
+        } else {
+            navigator.clipboard.writeText(window.location.href)
+                .then(() => this.showSuccess('تم نسخ الرابط'));
+        }
+    }
+
+    resetForm() {
+        if (!confirm('هل أنت متأكد من إعادة تعيين النموذج؟')) return;
+        document.getElementById('aiEvaluationForm').reset();
+        document.getElementById('evaluation-results').style.display = 'none';
+        document.getElementById('impact-weight').value = 40;
+        document.getElementById('feasibility-weight').value = 30;
+        document.getElementById('innovation-weight').value = 30;
+        document.querySelectorAll('.manual-score').forEach(div => { div.style.display = 'none'; });
+        document.querySelectorAll('.form-check-input:not(.manual-check)').forEach(cb => { cb.disabled = false; cb.checked = true; });
+        document.querySelectorAll('.manual-check').forEach(cb => { cb.checked = false; });
+        this.updateMainWeights();
+    }
+
+    showError(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-danger alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
+        alertDiv.style.zIndex = '9999';
+        alertDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+        document.body.appendChild(alertDiv);
+        setTimeout(() => alertDiv.remove(), 5000);
+    }
+
+    showSuccess(message) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = 'alert alert-success alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3';
+        alertDiv.style.zIndex = '9999';
+        alertDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+        document.body.appendChild(alertDiv);
+        setTimeout(() => alertDiv.remove(), 3000);
+    }
+}
+
+// تهيئة النظام عند فتح النافذة
+let aiEvalSystem = null;
+const ideaData = {{ idea_json|safe }};
+const ideaId = {{ idea.id }};
+const ideaTitle = "{{ idea.title|escapejs }}";
+
+// في الزر
+onclick="startAIEvaluation()"
+
+// الدالة تستخدم المتغيرات المحضرة
+function startAIEvaluation() {
+    console.log(id, title, data.id, data.title);
+    openAIEvaluation(ideaId, ideaTitle, ideaData);
+
+}
+
+function openAIEvaluation(ideaId, ideaTitle, ideaData) {
+    document.getElementById('eval-idea-title').textContent = ideaTitle;
+    const data = JSON.parse(ideaData);
+    aiEvalSystem = new AIEvaluationSystem(ideaId, data);
+    const modal = new bootstrap.Modal(document.getElementById('aiEvaluationModal'));
+    modal.show();
+}
+</script>
+{% endblock %}
+```

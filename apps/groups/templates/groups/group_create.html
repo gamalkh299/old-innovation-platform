@@ -1,0 +1,176 @@
+<!-- group_create.html - إنشاء مجموعة -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إنشاء مجموعة جديدة{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        margin-bottom: 20px;
+    }
+    .preview-section {
+        position: sticky;
+        top: 20px;
+    }
+    .preview-card {
+        border: 2px dashed #dee2e6;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+    }
+    .cover-preview {
+        height: 200px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 10px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+    .cover-preview img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        position: absolute;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <h2 class="mb-4"><i class="fas fa-plus-circle"></i> إنشاء مجموعة جديدة</h2>
+
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="form-section">
+                    <h4 class="mb-4">معلومات أساسية</h4>
+
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">
+                            {{ form.name.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                        <div class="text-danger">{{ form.name.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            {{ form.description.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.description }}
+                        <small class="form-text text-muted">اكتب وصفاً واضحاً للمجموعة وأهدافها</small>
+                        {% if form.description.errors %}
+                        <div class="text-danger">{{ form.description.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h4 class="mb-4">الإعدادات</h4>
+
+                    <div class="mb-3">
+                        <label for="{{ form.cover_image.id_for_label }}" class="form-label">
+                            {{ form.cover_image.label }}
+                        </label>
+                        {{ form.cover_image }}
+                        <small class="form-text text-muted">{{ form.cover_image.help_text }}</small>
+                        {% if form.cover_image.errors %}
+                        <div class="text-danger">{{ form.cover_image.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.privacy.id_for_label }}" class="form-label">
+                            {{ form.privacy.label }}
+                        </label>
+                        {{ form.privacy }}
+                        <small class="form-text text-muted">{{ form.privacy.help_text }}</small>
+                        {% if form.privacy.errors %}
+                        <div class="text-danger">{{ form.privacy.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'groups:list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i> إلغاء
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-check"></i> إنشاء المجموعة
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <div class="col-md-4">
+            <div class="preview-section">
+                <h5 class="mb-3">معاينة</h5>
+                <div class="preview-card">
+                    <div class="cover-preview" id="cover-preview">
+                        <span id="no-cover-text">صورة الغلاف</span>
+                        <img id="cover-img" style="display: none;">
+                    </div>
+                    <h5 id="preview-name">اسم المجموعة</h5>
+                    <p id="preview-description" class="text-muted">وصف المجموعة...</p>
+                    <div id="preview-privacy" class="badge bg-success">
+                        <i class="fas fa-globe"></i> عامة
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// معاينة الاسم
+document.getElementById('id_name').addEventListener('input', function() {
+    document.getElementById('preview-name').textContent = this.value || 'اسم المجموعة';
+});
+
+// معاينة الوصف
+document.getElementById('id_description').addEventListener('input', function() {
+    document.getElementById('preview-description').textContent = this.value || 'وصف المجموعة...';
+});
+
+// معاينة الخصوصية
+document.getElementById('id_privacy').addEventListener('change', function() {
+    const badge = document.getElementById('preview-privacy');
+    if (this.value === 'private') {
+        badge.className = 'badge bg-danger';
+        badge.innerHTML = '<i class="fas fa-lock"></i> خاصة';
+    } else {
+        badge.className = 'badge bg-success';
+        badge.innerHTML = '<i class="fas fa-globe"></i> عامة';
+    }
+});
+
+// معاينة صورة الغلاف
+document.getElementById('id_cover_image').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('cover-img').src = e.target.result;
+            document.getElementById('cover-img').style.display = 'block';
+            document.getElementById('no-cover-text').style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    }
+});
+</script>
+{% endblock %}

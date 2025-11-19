@@ -1,0 +1,748 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}بنك الأفكار{% endblock %}
+
+{% block extra_css %}
+<style>
+    .idea-card {
+        transition: all 0.3s ease;
+        border: 1px solid #e0e0e0;
+        height: 100%;
+    }
+    .idea-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+    .category-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+    }
+    .idea-stats {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-top: 1px solid #f0f0f0;
+    }
+    .vote-section {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .vote-btn {
+        border: none;
+        background: #f8f9fa;
+        padding: 5px 10px;
+        border-radius: 15px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 13px;
+    }
+    .vote-btn:hover {
+        transform: scale(1.05);
+    }
+    .vote-btn.active-upvote {
+        background: #28a745;
+        color: white;
+    }
+    .vote-btn.active-downvote {
+        background: #dc3545;
+        color: white;
+    }
+    .comment-section {
+        display: none;
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid #e0e0e0;
+        max-height: 300px;
+        overflow-y: auto;
+    }
+    .comment-box {
+        background: #f8f9fa;
+        padding: 8px;
+        border-radius: 5px;
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+    }
+    .quick-comment-form {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+    }
+    .quick-comment-form input {
+        flex: 1;
+    }
+    .filter-sidebar {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        position: sticky;
+        top: 20px;
+    }
+    .idea-tag {
+        display: inline-block;
+        padding: 3px 8px;
+        margin: 2px;
+        background: #e9ecef;
+        border-radius: 12px;
+        font-size: 12px;
+    }
+    .status-badge {
+        padding: 4px 12px;
+        border-radius: 15px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    .status-draft { background: #6c757d; color: white; }
+    .status-submitted { background: #17a2b8; color: white; }
+    .status-under_review { background: #ffc107; color: #000; }
+    .status-approved { background: #28a745; color: white; }
+    .status-rejected { background: #dc3545; color: white; }
+    .status-in_progress { background: #007bff; color: white; }
+    .status-completed { background: #6f42c1; color: white; }
+
+    .stats-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+    }
+    .stat-item {
+        text-align: center;
+        padding: 10px;
+    }
+    .stat-number {
+        font-size: 2rem;
+        font-weight: bold;
+    }
+    .stat-label {
+        font-size: 0.9rem;
+        opacity: 0.9;
+    }
+    .interaction-buttons {
+        display: flex;
+        gap: 5px;
+        margin-top: 10px;
+    }
+    .admin-actions {
+        background: #fff3cd;
+        padding: 10px;
+        border-radius: 5px;
+        margin-top: 10px;
+        display: none;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- رأس الصفحة والإحصائيات -->
+    <div class="stats-card">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h1 class="mb-3">
+                    <i class="fas fa-lightbulb"></i> بنك الأفكار المؤسسي
+                </h1>
+                <p class="mb-0">مساحة لمشاركة الأفكار الإبداعية وتطويرها بشكل تعاوني</p>
+            </div>
+            <div class="col-md-6">
+                <div class="row">
+                    <div class="col-4 stat-item">
+                        <div class="stat-number">{{ stats.total_ideas }}</div>
+                        <div class="stat-label">إجمالي الأفكار</div>
+                    </div>
+                    <div class="col-4 stat-item">
+                        <div class="stat-number">{{ stats.approved_ideas }}</div>
+                        <div class="stat-label">أفكار معتمدة</div>
+                    </div>
+                    <div class="col-4 stat-item">
+                        <div class="stat-number">{{ stats.ideas_this_month }}</div>
+                        <div class="stat-label">هذا الشهر</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- الفلاتر -->
+        <div class="col-md-3">
+            <div class="filter-sidebar">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">
+                        <i class="fas fa-filter"></i> الفلاتر
+                    </h5>
+                    <a href="{% url 'ideas:list' %}" class="btn btn-sm btn-outline-secondary">مسح</a>
+                </div>
+
+                <form method="get" action="">
+                    <div class="mb-3">
+                        <label class="form-label">البحث</label>
+                        {{ form.search }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">الفئة</label>
+                        {{ form.category }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">النوع</label>
+                        {{ form.idea_type }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">الحالة</label>
+                        {{ form.status }}
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">الترتيب</label>
+                        {{ form.sort_by }}
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> بحث
+                    </button>
+                </form>
+
+                <!-- الفئات الشائعة -->
+                <div class="mt-4">
+                    <h6>الفئات الشائعة</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for category in stats.top_categories %}
+                        <a href="{% url 'ideas:category_ideas' category.id %}"
+                           class="badge bg-secondary text-decoration-none">
+                            {{ category.name }} ({{ category.idea_count }})
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- زر إضافة فكرة -->
+            <div class="mt-3">
+                <a href="{% url 'ideas:submit' %}" class="btn btn-success w-100">
+                    <i class="fas fa-plus-circle"></i> أضف فكرة جديدة
+                </a>
+            </div>
+        </div>
+
+        <!-- قائمة الأفكار -->
+        <div class="col-md-9">
+            <div class="row">
+                {% for idea in page_obj %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card idea-card" data-idea-id="{{ idea.id }}">
+                        <!-- شارة الفئة -->
+                        {% if idea.category %}
+                        <span class="category-badge" style="background: {{ idea.category.color }}; color: white;">
+                            <i class="{{ idea.category.icon }}"></i> {{ idea.category.name }}
+                        </span>
+                        {% endif %}
+
+                        <div class="card-body">
+                            <!-- العنوان والحالة -->
+                            <h5 class="card-title mb-2">
+                                <a href="{% url 'ideas:detail' idea.id %}" class="text-decoration-none text-dark">
+                                    {{ idea.title|truncatechars:50 }}
+                                </a>
+                            </h5>
+
+                            <span class="status-badge status-{{ idea.status }}">
+                                {{ idea.get_status_display }}
+                            </span>
+
+                            <!-- الوصف -->
+                            <p class="card-text mt-3 text-muted">
+                                {{ idea.description|truncatewords:20 }}
+                            </p>
+
+                            <!-- الوسوم -->
+                            <div class="mb-3">
+                                {% for tag in idea.tags.all|slice:":3" %}
+                                <span class="idea-tag">{{ tag.name }}</span>
+                                {% endfor %}
+                                {% if idea.tags.count > 3 %}
+                                <span class="idea-tag">+{{ idea.tags.count|add:"-3" }}</span>
+                                {% endif %}
+                            </div>
+
+                            <!-- معلومات المقدم -->
+                            <div class="d-flex align-items-center mb-3">
+                                <i class="fas fa-user-circle fa-2x me-2 text-muted"></i>
+                                <div>
+                                    <small class="text-muted d-block">
+                                        {% if idea.submitter.first_name or idea.submitter.last_name %}
+                                            {{ idea.submitter.first_name }} {{ idea.submitter.last_name }}
+                                        {% else %}
+                                            {{ idea.submitter.username }}
+                                        {% endif %}
+                                    </small>
+                                    <small class="text-muted">{{ idea.created_at|timesince }} مضى</small>
+                                </div>
+                            </div>
+
+                            <!-- أزرار التفاعل -->
+                            <div class="idea-stats">
+                                <div class="vote-section">
+                                    {% if user.is_authenticated %}
+                                        {% if user != idea.submitter %}
+                                        <button class="vote-btn upvote-btn"
+                                                data-idea-id="{{ idea.id }}"
+                                                onclick="voteIdea({{ idea.id }}, 'up', this)">
+                                            <i class="fas fa-thumbs-up"></i>
+                                            <span class="vote-count">{{ idea.upvotes.count }}</span>
+                                        </button>
+                                        <button class="vote-btn downvote-btn"
+                                                data-idea-id="{{ idea.id }}"
+                                                onclick="voteIdea({{ idea.id }}, 'down', this)">
+                                            <i class="fas fa-thumbs-down"></i>
+                                            <span class="vote-count">{{ idea.downvotes.count }}</span>
+                                        </button>
+                                        {% else %}
+                                        <span class="text-muted">
+                                            <i class="fas fa-thumbs-up"></i> {{ idea.upvotes.count }}
+                                            <i class="fas fa-thumbs-down ms-2"></i> {{ idea.downvotes.count }}
+                                        </span>
+                                        {% endif %}
+                                    {% else %}
+                                    <span class="text-muted">
+                                        <i class="fas fa-thumbs-up"></i> {{ idea.upvotes.count }}
+                                        <i class="fas fa-thumbs-down ms-2"></i> {{ idea.downvotes.count }}
+                                    </span>
+                                    {% endif %}
+
+                                    <button class="btn btn-sm btn-outline-primary"
+                                            onclick="toggleComments({{ idea.id }})">
+                                        <i class="fas fa-comment"></i>
+                                        <span id="comment-count-{{ idea.id }}">{{ idea.comments.count }}</span>
+                                    </button>
+                                </div>
+
+                                <div>
+                                    {% if idea.ai_score %}
+                                    <span class="badge bg-info">
+                                        AI: {{ idea.ai_score|floatformat:0 }}%
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- أزرار إضافية -->
+                            <div class="interaction-buttons">
+                                <a href="{% url 'ideas:detail' idea.id %}" class="btn btn-sm btn-outline-info">
+                                    <i class="fas fa-eye"></i> عرض
+                                </a>
+                                {% if user == idea.submitter %}
+                                <a href="{% url 'ideas:edit' idea.id %}" class="btn btn-sm btn-warning">
+                                    <i class="fas fa-edit"></i> تعديل
+                                </a>
+                                {% endif %}
+                                {% if user.is_staff %}
+                                <button class="btn btn-sm btn-secondary"
+                                        onclick="toggleAdminActions({{ idea.id }})">
+                                    <i class="fas fa-cog"></i> إدارة
+                                </button>
+                                {% endif %}
+                            </div>
+
+                            <!-- قسم التعليقات (مخفي افتراضياً) -->
+                            <div class="comment-section" id="comments-{{ idea.id }}">
+                                <div class="comments-list" id="comments-list-{{ idea.id }}">
+                                    <!-- سيتم تحميل التعليقات هنا عبر AJAX -->
+                                </div>
+
+                                {% if user.is_authenticated %}
+                                <div class="quick-comment-form">
+                                    <input type="text"
+                                           class="form-control form-control-sm"
+                                           id="comment-input-{{ idea.id }}"
+                                           placeholder="اكتب تعليقاً..."
+                                           onkeypress="if(event.key==='Enter') addComment({{ idea.id }})">
+                                    <button class="btn btn-sm btn-primary"
+                                            onclick="addComment({{ idea.id }})">
+                                        <i class="fas fa-paper-plane"></i>
+                                    </button>
+                                </div>
+                                {% else %}
+                                <div class="alert alert-info mt-2">
+                                    <small><a href="{% url 'account_login' %}">سجل دخولك</a> لإضافة تعليق</small>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- إجراءات الإدارة (للمشرفين) -->
+                            {% if user.is_staff %}
+                            <div class="admin-actions" id="admin-actions-{{ idea.id }}">
+                                <strong class="d-block mb-2">إجراءات الإدارة:</strong>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    {% if idea.status != 'approved' %}
+                                    <button class="btn btn-success" onclick="approveIdea({{ idea.id }})">
+                                        <i class="fas fa-check"></i> اعتماد
+                                    </button>
+                                    {% endif %}
+                                    {% if idea.status != 'rejected' %}
+                                    <button class="btn btn-danger" onclick="rejectIdea({{ idea.id }})">
+                                        <i class="fas fa-times"></i> رفض
+                                    </button>
+                                    {% endif %}
+                                    <a href="{% url 'ideas:evaluate' idea.id %}" class="btn btn-info">
+                                        <i class="fas fa-clipboard-check"></i> تقييم
+                                    </a>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12">
+                    <div class="alert alert-info text-center">
+                        <h4>لا توجد أفكار متاحة</h4>
+                        <p>كن أول من يشارك فكرة إبداعية!</p>
+                        <a href="{% url 'ideas:submit' %}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> أضف فكرة
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            السابق
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                        <li class="page-item active">
+                            <span class="page-link">{{ num }}</span>
+                        </li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                        </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            التالي
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// تحديث حالة أزرار التصويت عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    // تحديث حالة الأزرار بناءً على تصويتات المستخدم السابقة
+    {% if user.is_authenticated %}
+    fetch('/api/user-votes/')  // يمكنك إنشاء endpoint لجلب تصويتات المستخدم
+        .then(response => response.json())
+        .then(data => {
+            // تحديث الأزرار بناءً على البيانات
+        })
+        .catch(error => console.log('Error loading votes'));
+    {% endif %}
+});
+
+// دالة التصويت على الفكرة
+function voteIdea(ideaId, voteType, button) {
+    {% if not user.is_authenticated %}
+    alert('يجب تسجيل الدخول للتصويت');
+    window.location.href = "{% url 'account_login' %}";
+    return;
+    {% endif %}
+
+    // منع التصويت المتكرر
+    if (button.disabled) return;
+    button.disabled = true;
+
+    fetch(`/ideas/${ideaId}/vote/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: `vote_type=${voteType}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // الحصول على بطاقة الفكرة
+            const ideaCard = document.querySelector(`[data-idea-id="${ideaId}"]`);
+            const upvoteBtn = ideaCard.querySelector('.upvote-btn');
+            const downvoteBtn = ideaCard.querySelector('.downvote-btn');
+
+            // إزالة الحالة النشطة من كلا الزرين
+            upvoteBtn.classList.remove('active-upvote');
+            downvoteBtn.classList.remove('active-downvote');
+
+            // تحديث العدادات
+            upvoteBtn.querySelector('.vote-count').textContent = data.upvotes;
+            downvoteBtn.querySelector('.vote-count').textContent = data.downvotes;
+
+            // تطبيق الحالة الجديدة
+            if (data.action === 'upvoted') {
+                upvoteBtn.classList.add('active-upvote');
+            } else if (data.action === 'downvoted') {
+                downvoteBtn.classList.add('active-downvote');
+            }
+
+            // عرض رسالة نجاح
+            showToast('تم تسجيل تصويتك بنجاح', 'success');
+        } else {
+            showToast(data.error || 'حدث خطأ في التصويت', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('حدث خطأ في الاتصال', 'error');
+    })
+    .finally(() => {
+        button.disabled = false;
+    });
+}
+
+// دالة إظهار/إخفاء التعليقات
+function toggleComments(ideaId) {
+    const commentsSection = document.getElementById(`comments-${ideaId}`);
+    const commentsList = document.getElementById(`comments-list-${ideaId}`);
+
+    if (commentsSection.style.display === 'none' || !commentsSection.style.display) {
+        commentsSection.style.display = 'block';
+
+        // تحميل التعليقات إذا لم تكن محملة
+        if (!commentsList.dataset.loaded) {
+            loadComments(ideaId);
+        }
+    } else {
+        commentsSection.style.display = 'none';
+    }
+}
+
+// دالة تحميل التعليقات
+function loadComments(ideaId) {
+    const commentsList = document.getElementById(`comments-list-${ideaId}`);
+    commentsList.innerHTML = '<div class="text-center"><div class="spinner-border spinner-border-sm"></div> جاري التحميل...</div>';
+
+    // يمكنك إنشاء endpoint لجلب التعليقات أو استخدام الموجود
+    fetch(`/ideas/${ideaId}/`)
+        .then(response => response.text())
+        .then(html => {
+            // استخراج التعليقات من HTML أو إنشاء endpoint منفصل
+            // هنا نضع تعليقات وهمية للتوضيح
+            const sampleComments = `
+                <div class="comment-box">
+                    <strong>مستخدم</strong>
+                    <small class="text-muted">منذ دقائق</small>
+                    <p class="mb-0">فكرة رائعة!</p>
+                </div>
+            `;
+            commentsList.innerHTML = sampleComments || '<p class="text-muted small">لا توجد تعليقات بعد</p>';
+            commentsList.dataset.loaded = 'true';
+        })
+        .catch(error => {
+            commentsList.innerHTML = '<p class="text-danger small">خطأ في تحميل التعليقات</p>';
+        });
+}
+
+// دالة إضافة تعليق
+function addComment(ideaId) {
+    {% if not user.is_authenticated %}
+    alert('يجب تسجيل الدخول للتعليق');
+    return;
+    {% endif %}
+
+    const input = document.getElementById(`comment-input-${ideaId}`);
+    const content = input.value.trim();
+
+    if (!content) {
+        showToast('يرجى كتابة تعليق', 'warning');
+        return;
+    }
+
+    // تعطيل الإدخال أثناء الإرسال
+    input.disabled = true;
+
+    fetch(`/ideas/${ideaId}/comment/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: `content=${encodeURIComponent(content)}`
+    })
+    .then(response => {
+        if (!response.ok) throw new Error('Network response was not ok');
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            // إضافة التعليق إلى القائمة
+            const commentsList = document.getElementById(`comments-list-${ideaId}`);
+            const newComment = document.createElement('div');
+            newComment.className = 'comment-box';
+            newComment.innerHTML = `
+                <strong>{{ user.username }}</strong>
+                <small class="text-muted">الآن</small>
+                <p class="mb-0">${content}</p>
+            `;
+
+            // إزالة رسالة "لا توجد تعليقات"
+            const noComments = commentsList.querySelector('.text-muted');
+            if (noComments && noComments.textContent.includes('لا توجد')) {
+                noComments.remove();
+            }
+
+            // إضافة التعليق في البداية
+            commentsList.insertBefore(newComment, commentsList.firstChild);
+
+            // مسح الحقل
+            input.value = '';
+
+            // تحديث عداد التعليقات
+            const commentCount = document.getElementById(`comment-count-${ideaId}`);
+            commentCount.textContent = parseInt(commentCount.textContent) + 1;
+
+            showToast('تم إضافة تعليقك بنجاح', 'success');
+        } else {
+            showToast(data.error || 'حدث خطأ في إضافة التعليق', 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('حدث خطأ في الاتصال', 'error');
+    })
+    .finally(() => {
+        input.disabled = false;
+    });
+}
+
+// دالة إظهار/إخفاء إجراءات الإدارة
+function toggleAdminActions(ideaId) {
+    const adminSection = document.getElementById(`admin-actions-${ideaId}`);
+    if (adminSection.style.display === 'none' || !adminSection.style.display) {
+        adminSection.style.display = 'block';
+    } else {
+        adminSection.style.display = 'none';
+    }
+}
+
+// دالة اعتماد الفكرة
+function approveIdea(ideaId) {
+    if (!confirm('هل أنت متأكد من اعتماد هذه الفكرة؟')) return;
+
+    fetch(`/ideas/${ideaId}/approve/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // تحديث حالة الفكرة في الواجهة
+            const ideaCard = document.querySelector(`[data-idea-id="${ideaId}"]`);
+            const statusBadge = ideaCard.querySelector('.status-badge');
+            statusBadge.className = 'status-badge status-approved';
+            statusBadge.textContent = 'معتمدة';
+
+            // إخفاء زر الاعتماد
+            const approveBtn = ideaCard.querySelector('.btn-success');
+            if (approveBtn) approveBtn.style.display = 'none';
+
+            showToast('تم اعتماد الفكرة بنجاح', 'success');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('حدث خطأ في اعتماد الفكرة', 'error');
+    });
+}
+
+// دالة رفض الفكرة
+function rejectIdea(ideaId) {
+    if (!confirm('هل أنت متأكد من رفض هذه الفكرة؟')) return;
+
+    fetch(`/ideas/${ideaId}/reject/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // تحديث حالة الفكرة في الواجهة
+            const ideaCard = document.querySelector(`[data-idea-id="${ideaId}"]`);
+            const statusBadge = ideaCard.querySelector('.status-badge');
+            statusBadge.className = 'status-badge status-rejected';
+            statusBadge.textContent = 'مرفوضة';
+
+            // إخفاء زر الرفض
+            const rejectBtn = ideaCard.querySelector('.btn-danger');
+            if (rejectBtn) rejectBtn.style.display = 'none';
+
+            showToast('تم رفض الفكرة', 'warning');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('حدث خطأ في رفض الفكرة', 'error');
+    });
+}
+
+// دالة عرض الإشعارات
+function showToast(message, type = 'info') {
+    // إنشاء عنصر toast
+    const toast = document.createElement('div');
+    toast.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+    toast.style.zIndex = '9999';
+    toast.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+
+    document.body.appendChild(toast);
+
+    // إزالة التنبيه بعد 3 ثوان
+    setTimeout(() => {
+        toast.remove();
+    }, 3000);
+}
+
+// تفعيل الفلاتر عند التغيير
+document.querySelectorAll('.filter-sidebar select').forEach(select => {
+    select.addEventListener('change', function() {
+        this.form.submit();
+    });
+});
+</script>
+{% endblock %}

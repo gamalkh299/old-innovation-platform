@@ -1,0 +1,432 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}الإشعارات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .notifications-container {
+        max-width: 700px;
+        margin: 0 auto;
+    }
+
+    .notifications-header {
+        background: white;
+        border-radius: 15px 15px 0 0;
+        padding: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 2px solid #eee;
+    }
+
+    .notifications-list {
+        background: white;
+        border-radius: 0 0 15px 15px;
+    }
+
+    .notification-item {
+        display: flex;
+        align-items: center;
+        padding: 15px 20px;
+        border-bottom: 1px solid #f0f0f0;
+        transition: background 0.2s;
+        cursor: pointer;
+    }
+
+    .notification-item:hover {
+        background: #f8f9fa;
+    }
+
+    .notification-item.unread {
+        background: #e3f2fd;
+    }
+
+    .notification-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-left: 15px;
+    }
+
+    .notification-icon {
+        position: absolute;
+        bottom: -5px;
+        left: -5px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 12px;
+    }
+
+    .notification-icon.like {
+        background: #e74c3c;
+    }
+
+    .notification-icon.comment {
+        background: #3498db;
+    }
+
+    .notification-icon.follow {
+        background: #2ecc71;
+    }
+
+    .notification-icon.message {
+        background: #9b59b6;
+    }
+
+    .notification-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .notification-text {
+        font-size: 14px;
+        line-height: 1.5;
+        margin-bottom: 5px;
+    }
+
+    .notification-text strong {
+        font-weight: 600;
+        color: #333;
+    }
+
+    .notification-time {
+        font-size: 12px;
+        color: #999;
+    }
+
+    .notification-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .notification-btn {
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 13px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .btn-accept {
+        background: #2ecc71;
+        color: white;
+    }
+
+    .btn-accept:hover {
+        background: #27ae60;
+    }
+
+    .btn-reject {
+        background: #e74c3c;
+        color: white;
+    }
+
+    .btn-reject:hover {
+        background: #c0392b;
+    }
+
+    .mark-all-read {
+        background: none;
+        border: 1px solid #007bff;
+        color: #007bff;
+        padding: 8px 20px;
+        border-radius: 20px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+
+    .mark-all-read:hover {
+        background: #007bff;
+        color: white;
+    }
+
+    .empty-notifications {
+        text-align: center;
+        padding: 60px 20px;
+        color: #999;
+    }
+
+    .empty-icon {
+        font-size: 80px;
+        margin-bottom: 20px;
+        opacity: 0.5;
+    }
+
+    .filter-tabs {
+        display: flex;
+        gap: 20px;
+        padding: 15px 20px;
+        background: #f8f9fa;
+        border-bottom: 1px solid #eee;
+    }
+
+    .filter-tab {
+        background: none;
+        border: none;
+        color: #666;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 8px 16px;
+        border-radius: 20px;
+        transition: all 0.2s;
+    }
+
+    .filter-tab:hover {
+        background: #e9ecef;
+    }
+
+    .filter-tab.active {
+        background: #007bff;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="notifications-container">
+        <!-- رأس الإشعارات -->
+        <div class="notifications-header">
+            <h4 class="mb-0">الإشعارات</h4>
+            {% if notifications %}
+            <button class="mark-all-read" onclick="markAllRead()">
+                <i class="fas fa-check-double"></i> تحديد الكل كمقروء
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- فلترة الإشعارات -->
+        <div class="filter-tabs">
+            <button class="filter-tab active" data-filter="all">الكل</button>
+            <button class="filter-tab" data-filter="unread">غير مقروء</button>
+            <button class="filter-tab" data-filter="likes">الإعجابات</button>
+            <button class="filter-tab" data-filter="comments">التعليقات</button>
+            <button class="filter-tab" data-filter="follows">المتابعات</button>
+        </div>
+
+        <!-- قائمة الإشعارات -->
+        <div class="notifications-list">
+            {% for notification in notifications %}
+            <div class="notification-item {% if not notification.is_read %}unread{% endif %}"
+                 data-id="{{ notification.id }}"
+                 data-type="{{ notification.notification_type }}"
+                 onclick="handleNotificationClick({{ notification.id }})">
+
+                <div style="position: relative;">
+                    {% if notification.sender.profile.avatar %}
+                    <img src="{{ notification.sender.profile.avatar.url }}" alt="{{ notification.sender.username }}" class="notification-avatar">
+                    {% else %}
+                    <img src="{% static 'images/default-avatar.png' %}" alt="{{ notification.sender.username }}" class="notification-avatar">
+                    {% endif %}
+
+                    <!-- أيقونة نوع الإشعار -->
+                    <div class="notification-icon
+                        {% if 'like' in notification.notification_type %}like{% endif %}
+                        {% if 'comment' in notification.notification_type %}comment{% endif %}
+                        {% if 'follow' in notification.notification_type %}follow{% endif %}
+                        {% if 'message' in notification.notification_type %}message{% endif %}">
+                        {% if 'like' in notification.notification_type %}
+                            <i class="fas fa-heart"></i>
+                        {% elif 'comment' in notification.notification_type %}
+                            <i class="fas fa-comment"></i>
+                        {% elif 'follow' in notification.notification_type %}
+                            <i class="fas fa-user-plus"></i>
+                        {% elif 'message' in notification.notification_type %}
+                            <i class="fas fa-envelope"></i>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="notification-content">
+                    <div class="notification-text">
+                        <strong>{{ notification.sender.username }}</strong>
+                        {{ notification.message }}
+                    </div>
+                    <div class="notification-time">
+                        {{ notification.created_at|timesince }} مضت
+                    </div>
+                </div>
+
+                <!-- أزرار الإجراءات لطلبات المتابعة -->
+                {% if notification.notification_type == 'follow_request' %}
+                <div class="notification-actions">
+                    <button class="notification-btn btn-accept"
+                            onclick="acceptFollowRequest(event, {{ notification.sender.id }})">
+                        قبول
+                    </button>
+                    <button class="notification-btn btn-reject"
+                            onclick="rejectFollowRequest(event, {{ notification.sender.id }})">
+                        رفض
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            {% empty %}
+            <div class="empty-notifications">
+                <i class="fas fa-bell-slash empty-icon"></i>
+                <h5>لا توجد إشعارات</h5>
+                <p class="text-muted">ستظهر إشعاراتك هنا عندما يتفاعل الآخرون مع منشوراتك</p>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- التصفح -->
+        {% if notifications.has_other_pages %}
+        <nav aria-label="Page navigation" class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if notifications.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ notifications.previous_page_number }}">السابق</a>
+                </li>
+                {% endif %}
+
+                {% for num in notifications.paginator.page_range %}
+                <li class="page-item {% if notifications.number == num %}active{% endif %}">
+                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                </li>
+                {% endfor %}
+
+                {% if notifications.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ notifications.next_page_number }}">التالي</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // فلترة الإشعارات
+    document.querySelectorAll('.filter-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+            this.classList.add('active');
+
+            const filter = this.dataset.filter;
+            const notifications = document.querySelectorAll('.notification-item');
+
+            notifications.forEach(notification => {
+                if (filter === 'all') {
+                    notification.style.display = 'flex';
+                } else if (filter === 'unread') {
+                    notification.style.display = notification.classList.contains('unread') ? 'flex' : 'none';
+                } else {
+                    const type = notification.dataset.type;
+                    notification.style.display = type.includes(filter.slice(0, -1)) ? 'flex' : 'none';
+                }
+            });
+        });
+    });
+
+    function handleNotificationClick(notificationId) {
+        // تحديد الإشعار كمقروء
+        markAsRead(notificationId);
+    }
+
+    function markAsRead(notificationId) {
+        fetch(`/social/notification/${notificationId}/read/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'read') {
+                const notification = document.querySelector(`[data-id="${notificationId}"]`);
+                notification.classList.remove('unread');
+            }
+        });
+    }
+
+    function markAllRead() {
+        fetch('/social/notifications/mark-all-read/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'all_read') {
+                document.querySelectorAll('.notification-item').forEach(item => {
+                    item.classList.remove('unread');
+                });
+            }
+        });
+    }
+
+    function acceptFollowRequest(event, userId) {
+        event.stopPropagation();
+
+        // يجب تحديد request_id الصحيح
+        fetch(`/social/follow-request/${userId}/accept/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'accepted') {
+                location.reload();
+            }
+        });
+    }
+
+    function rejectFollowRequest(event, userId) {
+        event.stopPropagation();
+
+        fetch(`/social/follow-request/${userId}/reject/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'rejected') {
+                location.reload();
+            }
+        });
+    }
+
+    // تحديث عدد الإشعارات غير المقروءة
+    function updateUnreadCount() {
+        fetch('/social/notifications/unread-count/')
+        .then(response => response.json())
+        .then(data => {
+            const badge = document.getElementById('notificationBadge');
+            if (badge) {
+                if (data.count > 0) {
+                    badge.textContent = data.count;
+                    badge.style.display = 'block';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }
+        });
+    }
+
+    // تحديث كل 30 ثانية
+    setInterval(updateUnreadCount, 30000);
+</script>
+{% endblock %}

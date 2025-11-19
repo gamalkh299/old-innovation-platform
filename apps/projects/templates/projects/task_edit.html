@@ -1,0 +1,512 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تعديل: {{ task.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 15px 15px 0 0;
+        margin: -1rem -1rem 2rem -1rem;
+    }
+    .form-container {
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+        padding: 1rem;
+        margin-bottom: 2rem;
+    }
+    .form-label {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 0.5rem;
+    }
+    .form-control:focus, .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    .priority-select {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+    }
+    .priority-option {
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        padding: 1rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .priority-option:hover {
+        border-color: #667eea;
+        background: #f8f9fa;
+    }
+    .priority-option.selected {
+        border-color: #667eea;
+        background: #e7f3ff;
+    }
+    .priority-option.low {
+        border-left: 5px solid #28a745;
+    }
+    .priority-option.medium {
+        border-left: 5px solid #ffc107;
+    }
+    .priority-option.high {
+        border-left: 5px solid #fd7e14;
+    }
+    .priority-option.critical {
+        border-left: 5px solid #dc3545;
+    }
+    .assignee-item {
+        display: flex;
+        align-items: center;
+        padding: 0.75rem;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .assignee-item:hover {
+        background: #f8f9fa;
+        border-color: #667eea;
+    }
+    .assignee-item.selected {
+        background: #e7f3ff;
+        border-color: #0d6efd;
+    }
+    .file-upload-area {
+        border: 2px dashed #dee2e6;
+        border-radius: 10px;
+        padding: 2rem;
+        text-align: center;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    .file-upload-area:hover {
+        border-color: #667eea;
+        background: #f8f9fa;
+    }
+    .file-upload-area.dragover {
+        border-color: #0d6efd;
+        background: #e7f3ff;
+    }
+    .current-file {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+    }
+    .info-card {
+        background: #f8f9fa;
+        border-left: 4px solid #667eea;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 2rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'projects:list' %}">المشاريع</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'projects:detail' task.project.id %}">{{ task.project.name }}</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'projects:tasks_list' task.project.id %}">المهام</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'projects:task_detail' task.id %}">{{ task.title|truncatewords:3 }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">تعديل</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Info Card -->
+            <div class="info-card">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-info-circle fa-2x text-primary me-3"></i>
+                    <div>
+                        <h6 class="mb-1">تعديل مهمة في مشروع: {{ task.project.name }}</h6>
+                        <small class="text-muted">آخر تحديث: {{ task.updated_at|timesince }} مضى</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-container">
+                <div class="form-header">
+                    <h3 class="mb-1"><i class="fas fa-edit"></i> تعديل المهمة</h3>
+                    <p class="mb-0 opacity-75">قم بتحديث معلومات المهمة</p>
+                </div>
+
+                <form method="post" enctype="multipart/form-data" id="editTaskForm">
+                    {% csrf_token %}
+
+                    <!-- Task Title -->
+                    <div class="mb-4">
+                        <label for="title" class="form-label">
+                            <i class="fas fa-heading text-primary"></i> عنوان المهمة *
+                        </label>
+                        <input type="text" class="form-control form-control-lg" id="title"
+                               name="title" value="{{ task.title }}" required
+                               placeholder="أدخل عنوان واضح للمهمة">
+                        <small class="text-muted">اختر عنواناً قصيراً ووصفياً للمهمة</small>
+                    </div>
+
+                    <!-- Task Description -->
+                    <div class="mb-4">
+                        <label for="description" class="form-label">
+                            <i class="fas fa-align-left text-primary"></i> وصف المهمة *
+                        </label>
+                        <textarea class="form-control" id="description" name="description"
+                                  rows="5" required
+                                  placeholder="اكتب وصفاً تفصيلياً للمهمة والنتائج المتوقعة">{{ task.description }}</textarea>
+                        <small class="text-muted">اشرح ما يجب إنجازه ومعايير النجاح</small>
+                    </div>
+
+                    <!-- Priority Selection -->
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="fas fa-exclamation-triangle text-primary"></i> الأولوية *
+                        </label>
+                        <div class="priority-select">
+                            <div class="priority-option low {% if task.priority == 'low' %}selected{% endif %}" data-value="low">
+                                <i class="fas fa-flag fa-2x text-success mb-2"></i>
+                                <h6 class="mb-0">منخفضة</h6>
+                                <small class="text-muted">يمكن تأجيلها</small>
+                            </div>
+                            <div class="priority-option medium {% if task.priority == 'medium' %}selected{% endif %}" data-value="medium">
+                                <i class="fas fa-flag fa-2x text-warning mb-2"></i>
+                                <h6 class="mb-0">متوسطة</h6>
+                                <small class="text-muted">مهمة عادية</small>
+                            </div>
+                            <div class="priority-option high {% if task.priority == 'high' %}selected{% endif %}" data-value="high">
+                                <i class="fas fa-flag fa-2x text-orange mb-2"></i>
+                                <h6 class="mb-0">عالية</h6>
+                                <small class="text-muted">يجب إنجازها قريباً</small>
+                            </div>
+                            <div class="priority-option critical {% if task.priority == 'critical' %}selected{% endif %}" data-value="critical">
+                                <i class="fas fa-flag fa-2x text-danger mb-2"></i>
+                                <h6 class="mb-0">حرجة</h6>
+                                <small class="text-muted">عاجلة جداً</small>
+                            </div>
+                        </div>
+                        <input type="hidden" name="priority" id="priority" value="{{ task.priority }}">
+                    </div>
+
+                    <!-- Status -->
+                    <div class="mb-4">
+                        <label for="status" class="form-label">
+                            <i class="fas fa-tasks text-primary"></i> حالة المهمة
+                        </label>
+                        <select class="form-select" id="status" name="status">
+                            <option value="pending" {% if task.status == 'pending' %}selected{% endif %}>معلقة</option>
+                            <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>قيد التنفيذ</option>
+                            <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>مكتملة</option>
+                            <option value="cancelled" {% if task.status == 'cancelled' %}selected{% endif %}>ملغاة</option>
+                        </select>
+                        {% if task.status == 'completed' and task.completed_at %}
+                        <small class="text-success mt-1 d-block">
+                            <i class="fas fa-check-circle"></i> تم الإكمال في: {{ task.completed_at|date:"j F Y - g:i A" }}
+                        </small>
+                        {% endif %}
+                    </div>
+
+                    <!-- Due Date -->
+                    <div class="mb-4">
+                        <label for="due_date" class="form-label">
+                            <i class="fas fa-calendar-alt text-primary"></i> تاريخ الاستحقاق *
+                        </label>
+                        <input type="datetime-local" class="form-control" id="due_date"
+                               name="due_date" value="{{ task.due_date|date:'Y-m-d\TH:i' }}" required>
+                        <small class="text-muted">حدد الموعد النهائي لإنجاز المهمة</small>
+                        {% if task.due_date < now and task.status != 'completed' %}
+                        <div class="alert alert-warning mt-2">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            هذه المهمة متأخرة! كان من المفترض إنجازها في {{ task.due_date|date:"j F Y" }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Assign To -->
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="fas fa-users text-primary"></i> تعيين إلى
+                        </label>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <input type="text" class="form-control mb-3"
+                                       placeholder="البحث عن الأعضاء..." id="memberSearch">
+                                <div style="max-height: 250px; overflow-y: auto;">
+                                    {% for member in task.project.team_members.all %}
+                                    <div class="assignee-item {% if member in task.assigned_to.all %}selected{% endif %}"
+                                         data-user-id="{{ member.id }}">
+                                        <input type="checkbox" name="assigned_to"
+                                               value="{{ member.id }}"
+                                               {% if member in task.assigned_to.all %}checked{% endif %}
+                                               class="form-check-input me-3">
+                                        <img src="https://ui-avatars.com/api/?name={{ member.get_full_name|default:member.username }}&background=random&color=fff&size=32"
+                                             class="rounded-circle me-2"
+                                             alt="{{ member.get_full_name|default:member.username }}">
+                                        <div class="flex-grow-1">
+                                            <strong>{{ member.get_full_name|default:member.username }}</strong>
+                                            <small class="text-muted d-block">{{ member.email }}</small>
+                                        </div>
+                                    </div>
+                                    {% empty %}
+                                    <p class="text-muted text-center">
+                                        لا يوجد أعضاء في الفريق
+                                    </p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="mb-3">
+                                    المعينون حالياً:
+                                    <span class="badge bg-primary" id="assigneeCount">{{ task.assigned_to.count }}</span>
+                                </h6>
+                                <div id="selectedAssignees" class="border rounded p-3" style="min-height: 200px;">
+                                    {% if task.assigned_to.exists %}
+                                        {% for assignee in task.assigned_to.all %}
+                                        <span class="badge bg-light text-dark me-2 mb-2">
+                                            {{ assignee.get_full_name|default:assignee.username }}
+                                        </span>
+                                        {% endfor %}
+                                    {% else %}
+                                        <p class="text-muted text-center">لم يتم تعيين أي شخص بعد</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted mt-2 d-block">اختياري - يمكنك تعيين المهمة لاحقاً</small>
+                    </div>
+
+                    <!-- File Attachment -->
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="fas fa-paperclip text-primary"></i> المرفقات
+                        </label>
+
+                        {% if task.attachments %}
+                        <div class="current-file">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-file fa-2x text-muted me-3"></i>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-0">الملف الحالي</h6>
+                                    <small class="text-muted">{{ task.attachments.name|slice:"10:" }}</small>
+                                </div>
+                                <div>
+                                    <a href="{{ task.attachments.url }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                                        <i class="fas fa-eye"></i> عرض
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeCurrentFile()">
+                                        <i class="fas fa-trash"></i> حذف
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" name="keep_attachment" id="keepAttachment" value="true">
+                        {% endif %}
+
+                        <div class="file-upload-area" id="fileUploadArea">
+                            <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                            <h6>{% if task.attachments %}رفع ملف جديد{% else %}اسحب الملف هنا أو انقر للاختيار{% endif %}</h6>
+                            <p class="text-muted small mb-0">PDF, DOC, XLS, PNG, JPG (حد أقصى 10MB)</p>
+                            <input type="file" name="attachments" id="attachments"
+                                   class="d-none" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg">
+                        </div>
+                        <div id="filePreview" class="mt-3"></div>
+                    </div>
+
+                    <!-- Change History -->
+                    <div class="mb-4">
+                        <label class="form-label">
+                            <i class="fas fa-history text-primary"></i> سجل التعديلات
+                        </label>
+                        <div class="alert alert-light">
+                            <small class="text-muted">
+                                <i class="fas fa-clock"></i> آخر تحديث: {{ task.updated_at|date:"j F Y - g:i A" }}
+                                {% if task.updated_at != task.created_at %}
+                                    ({{ task.updated_at|timesince }} مضى)
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="d-flex justify-content-between align-items-center mt-5">
+                        <a href="{% url 'projects:task_detail' task.id %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i> إلغاء
+                        </a>
+                        <div>
+                            <button type="submit" name="action" value="save_and_continue" class="btn btn-outline-primary me-2">
+                                <i class="fas fa-save"></i> حفظ والاستمرار في التعديل
+                            </button>
+                            <button type="submit" name="action" value="save" class="btn btn-primary">
+                                <i class="fas fa-check"></i> حفظ التغييرات
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Priority Selection
+    document.querySelectorAll('.priority-option').forEach(option => {
+        option.addEventListener('click', function() {
+            document.querySelectorAll('.priority-option').forEach(opt => opt.classList.remove('selected'));
+            this.classList.add('selected');
+            document.getElementById('priority').value = this.dataset.value;
+        });
+    });
+
+    // Assignee Selection
+    document.querySelectorAll('.assignee-item input[type="checkbox"]').forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const assigneeItem = this.closest('.assignee-item');
+            const selectedDiv = document.getElementById('selectedAssignees');
+            const count = document.querySelectorAll('.assignee-item input[type="checkbox"]:checked').length;
+
+            document.getElementById('assigneeCount').textContent = count;
+
+            if (this.checked) {
+                assigneeItem.classList.add('selected');
+            } else {
+                assigneeItem.classList.remove('selected');
+            }
+
+            // Update selected display
+            if (count === 0) {
+                selectedDiv.innerHTML = '<p class="text-muted text-center">لم يتم تعيين أي شخص بعد</p>';
+            } else {
+                let html = '';
+                document.querySelectorAll('.assignee-item input[type="checkbox"]:checked').forEach(cb => {
+                    const item = cb.closest('.assignee-item');
+                    const name = item.querySelector('strong').textContent;
+                    html += `<span class="badge bg-light text-dark me-2 mb-2">${name}</span>`;
+                });
+                selectedDiv.innerHTML = html;
+            }
+        });
+    });
+
+    // Member Search
+    document.getElementById('memberSearch').addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        document.querySelectorAll('.assignee-item').forEach(item => {
+            const name = item.querySelector('strong').textContent.toLowerCase();
+            const email = item.querySelector('small').textContent.toLowerCase();
+            if (name.includes(searchTerm) || email.includes(searchTerm)) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    });
+
+    // File Upload
+    const fileUploadArea = document.getElementById('fileUploadArea');
+    const fileInput = document.getElementById('attachments');
+    const filePreview = document.getElementById('filePreview');
+
+    fileUploadArea.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            const file = this.files[0];
+            const fileSize = (file.size / 1024 / 1024).toFixed(2);
+
+            if (fileSize > 10) {
+                alert('حجم الملف أكبر من 10MB');
+                this.value = '';
+                return;
+            }
+
+            filePreview.innerHTML = `
+                <div class="alert alert-info d-flex align-items-center">
+                    <i class="fas fa-file me-3"></i>
+                    <div class="flex-grow-1">
+                        <strong>${file.name}</strong>
+                        <small class="d-block">${fileSize} MB</small>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="clearFile()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+        }
+    });
+
+    // Drag and Drop
+    fileUploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        this.classList.add('dragover');
+    });
+
+    fileUploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+    });
+
+    fileUploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        this.classList.remove('dragover');
+
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            fileInput.files = e.dataTransfer.files;
+            const event = new Event('change', { bubbles: true });
+            fileInput.dispatchEvent(event);
+        }
+    });
+
+    function clearFile() {
+        fileInput.value = '';
+        filePreview.innerHTML = '';
+    }
+
+    function removeCurrentFile() {
+        document.getElementById('keepAttachment').value = 'false';
+        document.querySelector('.current-file').style.display = 'none';
+    }
+
+    // Auto-save draft (optional)
+    let autoSaveTimer;
+    document.querySelectorAll('input, textarea, select').forEach(element => {
+        element.addEventListener('input', function() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                console.log('Auto-saving draft...');
+                // Implementation for auto-save
+            }, 3000);
+        });
+    });
+
+    // Warn before leaving if changes made
+    let formChanged = false;
+    document.getElementById('editTaskForm').addEventListener('change', () => {
+        formChanged = true;
+    });
+
+    window.addEventListener('beforeunload', (e) => {
+        if (formChanged) {
+            e.preventDefault();
+            e.returnValue = 'لديك تغييرات غير محفوظة. هل أنت متأكد من المغادرة؟';
+        }
+    });
+
+    // Remove warning when form is submitted
+    document.getElementById('editTaskForm').addEventListener('submit', () => {
+        formChanged = false;
+    });
+</script>
+{% endblock %}

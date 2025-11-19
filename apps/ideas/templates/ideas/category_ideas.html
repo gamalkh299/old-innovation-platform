@@ -1,0 +1,68 @@
+<!-- category_ideas.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}أفكار {{ category.name }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="mb-4">
+        <h2>
+            <i class="{{ category.icon }}" style="color: {{ category.color }};"></i>
+            {{ category.name }}
+        </h2>
+        <p class="text-muted">{{ category.description|default:"" }}</p>
+        <div>
+            <span class="badge bg-primary">{{ total_ideas }} فكرة</span>
+        </div>
+    </div>
+
+    <div class="row">
+        {% for idea in page_obj %}
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <a href="{% url 'ideas:detail' idea.id %}">{{ idea.title }}</a>
+                    </h5>
+                    <p class="card-text">{{ idea.description|truncatewords:20 }}</p>
+                    <div class="d-flex justify-content-between">
+                        <small class="text-muted">{{ idea.submitter.username }}</small>
+                        <small class="text-muted">{{ idea.created_at|timesince }} مضى</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">لا توجد أفكار في هذه الفئة</div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav>
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}">السابق</a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+            <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}">التالي</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

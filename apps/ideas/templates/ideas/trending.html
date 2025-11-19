@@ -1,0 +1,66 @@
+<!-- trending.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}الأفكار الرائجة{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h2 class="mb-4"><i class="fas fa-fire"></i> الأفكار الرائجة</h2>
+
+    <!-- الأفكار الرائجة هذا الأسبوع -->
+    <div class="mb-5">
+        <h4>🔥 الأكثر تفاعلاً هذا الأسبوع</h4>
+        <div class="row">
+            {% for idea in trending %}
+            <div class="col-md-6 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title }}</a></h5>
+                        <p>{{ idea.description|truncatewords:15 }}</p>
+                        <div>
+                            <span class="badge bg-success">👍 {{ idea.vote_score }}</span>
+                            <span class="badge bg-info">💬 {{ idea.comment_count }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- أفضل الأفكار على الإطلاق -->
+    <div class="mb-5">
+        <h4>⭐ أفضل الأفكار على الإطلاق</h4>
+        <div class="row">
+            {% for idea in top_ideas %}
+            <div class="col-md-4 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h6><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title|truncatechars:50 }}</a></h6>
+                        <span class="badge bg-warning">⭐ {{ idea.vote_score }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- الأكثر نقاشاً -->
+    <div>
+        <h4>💬 الأكثر نقاشاً</h4>
+        <div class="row">
+            {% for idea in most_discussed %}
+            <div class="col-md-4 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h6><a href="{% url 'ideas:detail' idea.id %}">{{ idea.title|truncatechars:50 }}</a></h6>
+                        <span class="badge bg-primary">💬 {{ idea.comment_count }} تعليق</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

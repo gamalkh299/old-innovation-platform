@@ -1,0 +1,934 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}التسجيل - منصة الابتكار المؤسسي{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Registration Page Styles */
+    .registration-container {
+        min-height: calc(100vh - 200px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 3rem 0;
+        animation: fadeIn 0.8s ease;
+    }
+
+    .registration-card {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+        max-width: 1200px;
+        width: 100%;
+        display: flex;
+        transition: all 0.3s ease;
+    }
+
+    .registration-card:hover {
+        box-shadow: 0 25px 80px rgba(0,0,0,0.15);
+    }
+
+    /* Left Side - Form */
+    .registration-form-section {
+        flex: 1;
+        padding: 3rem;
+        background: white;
+    }
+
+    /* Right Side - Info */
+    .registration-info-section {
+        flex: 0.8;
+        background: var(--primary-gradient);
+        padding: 3rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .registration-info-section::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: rotate 30s linear infinite;
+    }
+
+    .registration-info-section::after {
+        content: '';
+        position: absolute;
+        bottom: -50%;
+        left: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(52,152,219,0.2) 0%, transparent 70%);
+        animation: rotate 25s linear infinite reverse;
+    }
+
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    /* Form Header */
+    .form-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .form-header h2 {
+        color: var(--primary-color);
+        font-weight: 800;
+        font-size: 2rem;
+        margin-bottom: 0.5rem;
+        position: relative;
+        display: inline-block;
+    }
+
+    .form-header h2::after {
+        content: '';
+        position: absolute;
+        bottom: -10px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 60px;
+        height: 4px;
+        background: var(--secondary-gradient);
+        border-radius: 2px;
+    }
+
+    .form-header p {
+        color: var(--dark-color);
+        margin-top: 1rem;
+    }
+
+    /* Progress Steps */
+    .registration-steps {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 2rem;
+        position: relative;
+    }
+
+    .step {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--light-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 30px;
+        position: relative;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .step.active {
+        background: var(--secondary-gradient);
+        color: white;
+        transform: scale(1.1);
+        box-shadow: 0 5px 15px rgba(52,152,219,0.3);
+    }
+
+    .step.completed {
+        background: var(--success-color);
+        color: white;
+    }
+
+    .step::before {
+        content: '';
+        position: absolute;
+        right: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 60px;
+        height: 2px;
+        background: var(--light-color);
+    }
+
+    .step:first-child::before {
+        display: none;
+    }
+
+    .step.completed::before {
+        background: var(--success-color);
+    }
+
+    .step-label {
+        position: absolute;
+        bottom: -25px;
+        white-space: nowrap;
+        font-size: 0.85rem;
+        color: var(--dark-color);
+    }
+
+    /* Form Sections */
+    .form-section {
+        display: none;
+        animation: slideIn 0.3s ease;
+    }
+
+    .form-section.active {
+        display: block;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    /* Form Groups */
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    .form-label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: var(--dark-color);
+        font-weight: 600;
+        font-size: 0.95rem;
+    }
+
+    .form-label i {
+        margin-left: 5px;
+        color: var(--info-color);
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border: 2px solid var(--light-color);
+        border-radius: 10px;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        background: white;
+    }
+
+    .form-control:focus {
+        outline: none;
+        border-color: var(--secondary-color);
+        box-shadow: 0 0 0 4px rgba(52,152,219,0.1);
+        transform: translateY(-2px);
+    }
+
+    .form-control.error {
+        border-color: var(--danger-color);
+    }
+
+    /* Password Strength Indicator */
+    .password-strength {
+        margin-top: 0.5rem;
+        height: 5px;
+        background: var(--light-color);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .password-strength-bar {
+        height: 100%;
+        transition: all 0.3s ease;
+        border-radius: 3px;
+    }
+
+    .password-strength-bar.weak {
+        width: 33%;
+        background: var(--danger-color);
+    }
+
+    .password-strength-bar.medium {
+        width: 66%;
+        background: var(--warning-color);
+    }
+
+    .password-strength-bar.strong {
+        width: 100%;
+        background: var(--success-color);
+    }
+
+    .password-requirements {
+        margin-top: 0.5rem;
+        font-size: 0.85rem;
+    }
+
+    .requirement {
+        color: var(--dark-color);
+        opacity: 0.7;
+        transition: all 0.3s ease;
+    }
+
+    .requirement.met {
+        color: var(--success-color);
+        opacity: 1;
+    }
+
+    .requirement i {
+        margin-left: 5px;
+    }
+
+    /* Buttons */
+    .form-buttons {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 2rem;
+        gap: 1rem;
+    }
+
+    .btn-prev,
+    .btn-next,
+    .btn-submit {
+        padding: 0.75rem 2rem;
+        border: none;
+        border-radius: 25px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 1rem;
+    }
+
+    .btn-prev {
+        background: var(--light-color);
+        color: var(--dark-color);
+    }
+
+    .btn-prev:hover {
+        background: #d5dbdd;
+        transform: translateX(5px);
+    }
+
+    .btn-next,
+    .btn-submit {
+        background: var(--secondary-gradient);
+        color: white;
+        flex: 1;
+    }
+
+    .btn-next:hover,
+    .btn-submit:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(52,152,219,0.3);
+    }
+
+    .btn-submit {
+        background: var(--success-color);
+    }
+
+    .btn-submit:hover {
+        box-shadow: 0 10px 25px rgba(39,174,96,0.3);
+    }
+
+    /* Info Section Content */
+    .info-content {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+    }
+
+    .info-icon {
+        font-size: 4rem;
+        margin-bottom: 2rem;
+        animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-15px); }
+    }
+
+    .info-content h3 {
+        font-size: 1.8rem;
+        margin-bottom: 1rem;
+        font-weight: 700;
+    }
+
+    .features-list {
+        text-align: right;
+        margin-top: 2rem;
+    }
+
+    .feature-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 1rem;
+        opacity: 0;
+        animation: slideInRight 0.5s ease forwards;
+    }
+
+    .feature-item:nth-child(1) { animation-delay: 0.1s; }
+    .feature-item:nth-child(2) { animation-delay: 0.2s; }
+    .feature-item:nth-child(3) { animation-delay: 0.3s; }
+    .feature-item:nth-child(4) { animation-delay: 0.4s; }
+
+    @keyframes slideInRight {
+        from {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    .feature-item i {
+        font-size: 1.5rem;
+        margin-left: 1rem;
+        color: rgba(255,255,255,0.9);
+    }
+
+    /* Error Messages */
+    .error-message {
+        color: var(--danger-color);
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+        display: none;
+    }
+
+    .form-control.error + .error-message {
+        display: block;
+        animation: shake 0.3s ease;
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-5px); }
+        75% { transform: translateX(5px); }
+    }
+
+    /* Loading State */
+    .btn-submit.loading {
+        position: relative;
+        color: transparent;
+    }
+
+    .btn-submit.loading::after {
+        content: '';
+        position: absolute;
+        width: 20px;
+        height: 20px;
+        top: 50%;
+        left: 50%;
+        margin-left: -10px;
+        margin-top: -10px;
+        border: 2px solid white;
+        border-radius: 50%;
+        border-top-color: transparent;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+        .registration-card {
+            flex-direction: column;
+        }
+
+        .registration-info-section {
+            padding: 2rem;
+            min-height: 200px;
+        }
+
+        .form-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .registration-form-section {
+            padding: 1.5rem;
+        }
+
+        .registration-steps {
+            margin-bottom: 3rem;
+        }
+
+        .step {
+            width: 35px;
+            height: 35px;
+            margin: 0 20px;
+        }
+
+        .step::before {
+            width: 40px;
+        }
+
+        .form-header h2 {
+            font-size: 1.5rem;
+        }
+
+        .form-buttons {
+            flex-direction: column;
+        }
+
+        .btn-prev {
+            order: 2;
+        }
+    }
+
+    /* Login Link */
+    .login-link {
+        text-align: center;
+        margin-top: 2rem;
+        padding-top: 2rem;
+        border-top: 1px solid var(--light-color);
+    }
+
+    .login-link a {
+        color: var(--secondary-color);
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+
+    .login-link a:hover {
+        color: var(--primary-color);
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="registration-container">
+    <div class="container">
+        <div class="registration-card">
+            <!-- Form Section -->
+            <div class="registration-form-section">
+                <div class="form-header">
+                    <h2>إنشاء حساب جديد</h2>
+                    <p>انضم إلى منصة الابتكار وشارك أفكارك الإبداعية</p>
+                </div>
+
+                <!-- Progress Steps -->
+                <div class="registration-steps">
+                    <div class="step active" data-step="1">
+                        <span>1</span>
+                        <span class="step-label">المعلومات الأساسية</span>
+                    </div>
+                    <div class="step" data-step="2">
+                        <span>2</span>
+                        <span class="step-label">المعلومات الوظيفية</span>
+                    </div>
+                    <div class="step" data-step="3">
+                        <span>3</span>
+                        <span class="step-label">كلمة المرور</span>
+                    </div>
+                </div>
+
+                <!-- Registration Form -->
+                <form method="POST" id="registrationForm" novalidate>
+                    {% csrf_token %}
+
+                    <!-- Step 1: Basic Information -->
+                    <div class="form-section active" id="step1">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="first_name">
+                                    <i class="fas fa-user"></i> الاسم الأول
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="first_name" name="first_name" required>
+                                <span class="error-message">يرجى إدخال الاسم الأول</span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="last_name">
+                                    <i class="fas fa-user"></i> اسم العائلة
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" class="form-control" id="last_name" name="last_name" required>
+                                <span class="error-message">يرجى إدخال اسم العائلة</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="username">
+                                <i class="fas fa-at"></i> اسم المستخدم
+                                <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="username" name="username" required
+                                   placeholder="سيستخدم لتسجيل الدخول">
+                            <span class="error-message">اسم المستخدم مطلوب (3 أحرف على الأقل)</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="email">
+                                <i class="fas fa-envelope"></i> البريد الإلكتروني
+                                <span class="text-danger">*</span>
+                            </label>
+                            <input type="email" class="form-control" id="email" name="email" required
+                                   placeholder="example@company.com">
+                            <span class="error-message">يرجى إدخال بريد إلكتروني صحيح</span>
+                        </div>
+
+                        <div class="form-buttons">
+                            <button type="button" class="btn-next" onclick="nextStep()">
+                                التالي <i class="fas fa-arrow-left"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Professional Information -->
+                    <div class="form-section" id="step2">
+                        <div class="form-group">
+                            <label class="form-label" for="employee_id">
+                                <i class="fas fa-id-badge"></i> رقم الموظف
+                            </label>
+                            <input type="text" class="form-control" id="employee_id" name="employee_id"
+                                   placeholder="اختياري">
+                            <span class="error-message">رقم الموظف غير صحيح</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="department">
+                                <i class="fas fa-building"></i> القسم
+                                <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" class="form-control" id="department" name="department" required
+                                   placeholder="مثال: قسم تقنية المعلومات">
+                            <span class="error-message">يرجى إدخال اسم القسم</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="phone">
+                                <i class="fas fa-phone"></i> رقم الهاتف
+                            </label>
+                            <input type="tel" class="form-control" id="phone" name="phone"
+                                   placeholder="05xxxxxxxx">
+                            <span class="error-message">رقم الهاتف غير صحيح</span>
+                        </div>
+
+                        <div class="form-buttons">
+                            <button type="button" class="btn-prev" onclick="prevStep()">
+                                <i class="fas fa-arrow-right"></i> السابق
+                            </button>
+                            <button type="button" class="btn-next" onclick="nextStep()">
+                                التالي <i class="fas fa-arrow-left"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Password -->
+                    <div class="form-section" id="step3">
+                        <div class="form-group">
+                            <label class="form-label" for="password">
+                                <i class="fas fa-lock"></i> كلمة المرور
+                                <span class="text-danger">*</span>
+                            </label>
+                            <input type="password" class="form-control" id="password" name="password" required>
+                            <div class="password-strength">
+                                <div class="password-strength-bar" id="passwordStrength"></div>
+                            </div>
+                            <div class="password-requirements">
+                                <div class="requirement" id="req-length">
+                                    <i class="fas fa-circle"></i> 8 أحرف على الأقل
+                                </div>
+                                <div class="requirement" id="req-uppercase">
+                                    <i class="fas fa-circle"></i> حرف كبير واحد على الأقل
+                                </div>
+                                <div class="requirement" id="req-number">
+                                    <i class="fas fa-circle"></i> رقم واحد على الأقل
+                                </div>
+                            </div>
+                            <span class="error-message">كلمة المرور ضعيفة جداً</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="password2">
+                                <i class="fas fa-lock"></i> تأكيد كلمة المرور
+                                <span class="text-danger">*</span>
+                            </label>
+                            <input type="password" class="form-control" id="password2" name="password2" required>
+                            <span class="error-message">كلمات المرور غير متطابقة</span>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="custom-checkbox">
+                                <input type="checkbox" id="terms" required>
+                                <span>أوافق على <a href="#" target="_blank">شروط الاستخدام</a> و<a href="#" target="_blank">سياسة الخصوصية</a></span>
+                            </label>
+                        </div>
+
+                        <div class="form-buttons">
+                            <button type="button" class="btn-prev" onclick="prevStep()">
+                                <i class="fas fa-arrow-right"></i> السابق
+                            </button>
+                            <button type="submit" class="btn-submit">
+                                <i class="fas fa-user-plus"></i> إنشاء الحساب
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Login Link -->
+                <div class="login-link">
+                    <p>
+                        لديك حساب بالفعل؟
+                        <a href="{% url 'accounts:login' %}">تسجيل الدخول</a>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Info Section -->
+            <div class="registration-info-section">
+                <div class="info-content">
+                    <div class="info-icon">
+                        <i class="fas fa-rocket"></i>
+                    </div>
+                    <h3>مرحباً بك في منصة الابتكار</h3>
+                    <p>انضم إلى مجتمع المبدعين والمبتكرين</p>
+
+                    <div class="features-list">
+                        <div class="feature-item">
+                            <span>شارك أفكارك الإبداعية</span>
+                            <i class="fas fa-lightbulb"></i>
+                        </div>
+                        <div class="feature-item">
+                            <span>تعاون مع فرق الابتكار</span>
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="feature-item">
+                            <span>احصل على دعم المؤسسة</span>
+                            <i class="fas fa-hand-holding-heart"></i>
+                        </div>
+                        <div class="feature-item">
+                            <span>حقق أهدافك المهنية</span>
+                            <i class="fas fa-trophy"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Display Django Messages if any -->
+{% if messages %}
+<div class="position-fixed top-0 end-0 p-3" style="z-index: 9999;">
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentStep = 1;
+    const totalSteps = 3;
+
+    // Form validation
+    function validateStep(step) {
+        const section = document.getElementById(`step${step}`);
+        const inputs = section.querySelectorAll('input[required]');
+        let isValid = true;
+
+        inputs.forEach(input => {
+            if (!input.value.trim()) {
+                input.classList.add('error');
+                isValid = false;
+            } else {
+                input.classList.remove('error');
+            }
+
+            // Special validations
+            if (input.type === 'email' && !validateEmail(input.value)) {
+                input.classList.add('error');
+                isValid = false;
+            }
+
+            if (input.id === 'username' && input.value.length < 3) {
+                input.classList.add('error');
+                isValid = false;
+            }
+        });
+
+        return isValid;
+    }
+
+    function validateEmail(email) {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(email);
+    }
+
+    // Navigation between steps
+    function nextStep() {
+        if (validateStep(currentStep)) {
+            if (currentStep < totalSteps) {
+                // Hide current step
+                document.getElementById(`step${currentStep}`).classList.remove('active');
+                document.querySelector(`.step[data-step="${currentStep}"]`).classList.add('completed');
+
+                // Show next step
+                currentStep++;
+                document.getElementById(`step${currentStep}`).classList.add('active');
+                document.querySelector(`.step[data-step="${currentStep}"]`).classList.add('active');
+            }
+        }
+    }
+
+    function prevStep() {
+        if (currentStep > 1) {
+            // Hide current step
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            document.querySelector(`.step[data-step="${currentStep}"]`).classList.remove('active');
+
+            // Show previous step
+            currentStep--;
+            document.getElementById(`step${currentStep}`).classList.add('active');
+            document.querySelector(`.step[data-step="${currentStep}"]`).classList.remove('completed');
+        }
+    }
+
+    // Password strength checker
+    const passwordInput = document.getElementById('password');
+    const passwordStrengthBar = document.getElementById('passwordStrength');
+    const reqLength = document.getElementById('req-length');
+    const reqUppercase = document.getElementById('req-uppercase');
+    const reqNumber = document.getElementById('req-number');
+
+    passwordInput?.addEventListener('input', function() {
+        const password = this.value;
+        let strength = 0;
+
+        // Check length
+        if (password.length >= 8) {
+            strength++;
+            reqLength.classList.add('met');
+        } else {
+            reqLength.classList.remove('met');
+        }
+
+        // Check uppercase
+        if (/[A-Z]/.test(password)) {
+            strength++;
+            reqUppercase.classList.add('met');
+        } else {
+            reqUppercase.classList.remove('met');
+        }
+
+        // Check number
+        if (/[0-9]/.test(password)) {
+            strength++;
+            reqNumber.classList.add('met');
+        } else {
+            reqNumber.classList.remove('met');
+        }
+
+        // Update strength bar
+        passwordStrengthBar.className = 'password-strength-bar';
+        if (strength === 1) {
+            passwordStrengthBar.classList.add('weak');
+        } else if (strength === 2) {
+            passwordStrengthBar.classList.add('medium');
+        } else if (strength === 3) {
+            passwordStrengthBar.classList.add('strong');
+        }
+    });
+
+    // Password confirmation
+    const password2Input = document.getElementById('password2');
+    password2Input?.addEventListener('input', function() {
+        if (this.value !== passwordInput.value) {
+            this.classList.add('error');
+        } else {
+            this.classList.remove('error');
+        }
+    });
+
+    // Form submission
+    document.getElementById('registrationForm')?.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // Validate all steps
+        let allValid = true;
+        for (let i = 1; i <= totalSteps; i++) {
+            if (!validateStep(i)) {
+                allValid = false;
+                // Go to first invalid step
+                if (currentStep !== i) {
+                    document.getElementById(`step${currentStep}`).classList.remove('active');
+                    document.querySelector(`.step[data-step="${currentStep}"]`).classList.remove('active');
+                    currentStep = i;
+                    document.getElementById(`step${i}`).classList.add('active');
+                    document.querySelector(`.step[data-step="${i}"]`).classList.add('active');
+                }
+                break;
+            }
+        }
+
+        // Check password match
+        if (passwordInput.value !== password2Input.value) {
+            password2Input.classList.add('error');
+            allValid = false;
+        }
+
+        // Check terms
+        if (!document.getElementById('terms').checked) {
+            alert('يرجى الموافقة على شروط الاستخدام');
+            allValid = false;
+        }
+
+        if (allValid) {
+            // Add loading state
+            const submitBtn = document.querySelector('.btn-submit');
+            submitBtn.classList.add('loading');
+            submitBtn.disabled = true;
+
+            // Submit form
+            this.submit();
+        }
+    });
+
+    // Remove error on input
+    document.querySelectorAll('.form-control').forEach(input => {
+        input.addEventListener('input', function() {
+            if (this.value.trim()) {
+                this.classList.remove('error');
+            }
+        });
+    });
+
+    // Step click navigation
+    document.querySelectorAll('.step').forEach(step => {
+        step.addEventListener('click', function() {
+            const targetStep = parseInt(this.dataset.step);
+
+            // Only allow going back to completed steps
+            if (targetStep < currentStep || this.classList.contains('completed')) {
+                document.getElementById(`step${currentStep}`).classList.remove('active');
+                document.querySelector(`.step[data-step="${currentStep}"]`).classList.remove('active');
+
+                currentStep = targetStep;
+                document.getElementById(`step${currentStep}`).classList.add('active');
+                document.querySelector(`.step[data-step="${currentStep}"]`).classList.add('active');
+            }
+        });
+    });
+</script>
+{% endblock %}

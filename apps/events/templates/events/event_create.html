@@ -1,0 +1,765 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إنشاء فعالية جديدة - منصة الابتكار{% endblock %}
+
+{% block extra_css %}
+<style>
+    .create-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 40px 0;
+        color: white;
+        border-radius: 0 0 30px 30px;
+        margin-bottom: 30px;
+    }
+
+    .form-card {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+        margin-bottom: 20px;
+    }
+
+    .form-section {
+        margin-bottom: 30px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #f0f0f0;
+    }
+
+    .form-section:last-child {
+        border-bottom: none;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 8px;
+    }
+
+    .form-control, .form-select {
+        border-radius: 10px;
+        border: 1px solid #dee2e6;
+        padding: 10px 15px;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+
+    .event-type-selector {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-top: 10px;
+    }
+
+    .event-type-option {
+        padding: 15px;
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .event-type-option:hover {
+        border-color: #667eea;
+        background: #f8f9fa;
+    }
+
+    .event-type-option.selected {
+        border-color: #667eea;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .event-type-option i {
+        font-size: 2rem;
+        margin-bottom: 10px;
+        display: block;
+    }
+
+    .date-time-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+    }
+
+    .image-upload-area {
+        border: 2px dashed #dee2e6;
+        border-radius: 10px;
+        padding: 40px;
+        text-align: center;
+        background: #f8f9fa;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .image-upload-area:hover {
+        border-color: #667eea;
+        background: #fff;
+    }
+
+    .image-preview {
+        max-width: 100%;
+        max-height: 300px;
+        border-radius: 10px;
+        margin-top: 20px;
+        display: none;
+    }
+
+    .tag-input {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 10px;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        min-height: 50px;
+    }
+
+    .tag {
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .tag .remove-tag {
+        cursor: pointer;
+        font-size: 16px;
+    }
+
+    .settings-toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 24px;
+    }
+
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 24px;
+    }
+
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+
+    input:checked + .slider {
+        background-color: #667eea;
+    }
+
+    input:checked + .slider:before {
+        transform: translateX(26px);
+    }
+
+    .step-indicator {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 30px;
+    }
+
+    .step {
+        flex: 1;
+        text-align: center;
+        position: relative;
+    }
+
+    .step::after {
+        content: '';
+        position: absolute;
+        top: 20px;
+        left: 50%;
+        width: 100%;
+        height: 2px;
+        background: #dee2e6;
+        z-index: -1;
+    }
+
+    .step:last-child::after {
+        display: none;
+    }
+
+    .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #dee2e6;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 10px;
+        font-weight: bold;
+    }
+
+    .step.active .step-number {
+        background: #667eea;
+    }
+
+    .step.completed .step-number {
+        background: #28a745;
+    }
+
+    .help-text {
+        font-size: 14px;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+
+    .requirement-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    .requirement-item input[type="checkbox"] {
+        width: 20px;
+        height: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="create-header">
+    <div class="container">
+        <h1 class="display-5 mb-2">
+            <i class="fas fa-calendar-plus"></i> إنشاء فعالية جديدة
+        </h1>
+        <p class="lead mb-0">أنشئ فعالية مميزة وشارك معرفتك مع المجتمع</p>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Step Indicator -->
+    <div class="step-indicator">
+        <div class="step active">
+            <div class="step-number">1</div>
+            <span>المعلومات الأساسية</span>
+        </div>
+        <div class="step">
+            <div class="step-number">2</div>
+            <span>التفاصيل</span>
+        </div>
+        <div class="step">
+            <div class="step-number">3</div>
+            <span>الإعدادات</span>
+        </div>
+        <div class="step">
+            <div class="step-number">4</div>
+            <span>المراجعة</span>
+        </div>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" id="createEventForm">
+        {% csrf_token %}
+
+        <!-- Step 1: Basic Information -->
+        <div class="form-step" id="step1">
+            <div class="form-card">
+                <h4 class="mb-4">
+                    <i class="fas fa-info-circle text-primary"></i> المعلومات الأساسية
+                </h4>
+
+                <div class="form-section">
+                    <div class="mb-3">
+                        <label class="form-label">عنوان الفعالية *</label>
+                        <input type="text" class="form-control" name="title" placeholder="أدخل عنوان واضح وجذاب للفعالية" required>
+                        <div class="help-text">اختر عنواناً واضحاً يصف الفعالية (الحد الأقصى 200 حرف)</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">وصف مختصر *</label>
+                        <textarea class="form-control" name="short_description" rows="3" placeholder="وصف موجز للفعالية يظهر في القوائم" required></textarea>
+                        <div class="help-text">وصف مختصر يظهر في بطاقة الفعالية (الحد الأقصى 300 حرف)</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">نوع الفعالية *</label>
+                        <div class="event-type-selector">
+                            <div class="event-type-option" data-type="workshop">
+                                <i class="fas fa-chalkboard-teacher"></i>
+                                <span>ورشة عمل</span>
+                            </div>
+                            <div class="event-type-option" data-type="seminar">
+                                <i class="fas fa-microphone"></i>
+                                <span>ندوة</span>
+                            </div>
+                            <div class="event-type-option" data-type="hackathon">
+                                <i class="fas fa-code"></i>
+                                <span>هاكاثون</span>
+                            </div>
+                            <div class="event-type-option" data-type="competition">
+                                <i class="fas fa-trophy"></i>
+                                <span>مسابقة</span>
+                            </div>
+                            <div class="event-type-option" data-type="training">
+                                <i class="fas fa-graduation-cap"></i>
+                                <span>تدريب</span>
+                            </div>
+                            <div class="event-type-option" data-type="meeting">
+                                <i class="fas fa-users"></i>
+                                <span>اجتماع</span>
+                            </div>
+                        </div>
+                        <input type="hidden" name="event_type" id="event_type" required>
+                        <input type="hidden" name="hidden_event_type" id="hidden_event_type">
+                    </div>
+                </div>
+
+                <div class="text-end">
+                    <button type="button" class="btn btn-primary btn-lg" onclick="nextStep(2)">
+                        التالي <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Details -->
+        <div class="form-step d-none" id="step2">
+            <div class="form-card">
+                <h4 class="mb-4">
+                    <i class="fas fa-list-alt text-primary"></i> تفاصيل الفعالية
+                </h4>
+
+                <div class="form-section">
+                    <div class="mb-3">
+                        <label class="form-label">الوصف التفصيلي *</label>
+                        <textarea class="form-control" name="description" rows="6" placeholder="اكتب وصفاً تفصيلياً للفعالية، الأهداف، والمحاور الرئيسية" required></textarea>
+                    </div>
+
+                    <div class="date-time-row mb-3">
+                        <div>
+                            <label class="form-label">تاريخ البداية *</label>
+                            <input type="datetime-local" class="form-control" name="start_date" required>
+                        </div>
+                        <div>
+                            <label class="form-label">تاريخ النهاية *</label>
+                            <input type="datetime-local" class="form-control" name="end_date" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">المكان *</label>
+                        <div class="row">
+                            <div class="col-md-4 mb-2">
+                                <select class="form-select" name="location_type" onchange="toggleLocationInput(this)">
+                                    <option value="physical">مكان فعلي</option>
+                                    <option value="online">أونلاين</option>
+                                    <option value="hybrid">هجين</option>
+                                </select>
+                            </div>
+                            <div class="col-md-8">
+                                <input type="text" class="form-control" name="location" id="locationInput" placeholder="أدخل عنوان المكان أو رابط الاجتماع" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">الحد الأقصى للمشاركين</label>
+                            <input type="number" class="form-control" name="max_participants" value="50" min="1">
+                            <div class="help-text">اتركه فارغاً إذا لم يكن هناك حد أقصى</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">رسوم المشاركة </label>
+                            <input type="number" class="form-control" name="fee" value="0" min="0">
+                            <div class="help-text">اتركه 0 للفعاليات المجانية</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">صورة الفعالية</label>
+                        <div class="image-upload-area" onclick="document.getElementById('eventImage').click()">
+                            <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                            <p class="mb-0">انقر لرفع صورة أو اسحب الصورة هنا</p>
+                            <small class="text-muted">PNG, JPG, GIF حتى 5MB</small>
+                            <input type="file" id="eventImage" name="banner" accept="image/*" style="display: none;" onchange="previewImage(this)">
+                        </div>
+                        <img id="imagePreview" class="image-preview">
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-lg" onclick="previousStep(1)">
+                        <i class="fas fa-arrow-right"></i> السابق
+                    </button>
+                    <button type="button" class="btn btn-primary btn-lg" onclick="nextStep(3)">
+                        التالي <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Settings -->
+        <div class="form-step d-none" id="step3">
+            <div class="form-card">
+                <h4 class="mb-4">
+                    <i class="fas fa-cog text-primary"></i> الإعدادات والخيارات
+                </h4>
+
+                <div class="form-section">
+                    <h5 class="mb-3">إعدادات التسجيل</h5>
+
+                    <div class="settings-toggle">
+                        <label class="switch">
+                            <input type="checkbox" name="registration_required" checked>
+                            <span class="slider"></span>
+                        </label>
+                        <label>يتطلب التسجيل المسبق</label>
+                    </div>
+
+                    <div class="settings-toggle">
+                        <label class="switch">
+                            <input type="checkbox" name="approval_required">
+                            <span class="slider"></span>
+                        </label>
+                        <label>يتطلب موافقة المنظم على التسجيل</label>
+                    </div>
+
+                    <div class="settings-toggle">
+                        <label class="switch">
+                            <input type="checkbox" name="certificates_available">
+                            <span class="slider"></span>
+                        </label>
+                        <label>توفير شهادات حضور</label>
+                    </div>
+
+                    <div class="settings-toggle">
+                        <label class="switch">
+                            <input type="checkbox" name="recording_available">
+                            <span class="slider"></span>
+                        </label>
+                        <label>سيتم تسجيل الفعالية</label>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h5 class="mb-3">المتحدثون والمدربون</h5>
+
+                    <div class="mb-3">
+                        <label class="form-label">المتحدث الرئيسي</label>
+                        <input type="text" class="form-control" name="speaker" placeholder="اسم المتحدث أو المدرب">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">نبذة عن المتحدث</label>
+                        <textarea class="form-control" name="speaker_bio" rows="3" placeholder="نبذة مختصرة عن المتحدث وخبراته"></textarea>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h5 class="mb-3">الفئات والوسوم</h5>
+
+                    <div class="mb-3">
+                        <label class="form-label">الفئة المستهدفة</label>
+                        <select class="form-select" name="target_audience">
+                            <option value="all">الجميع</option>
+                            <option value="students">الطلاب</option>
+                            <option value="professionals">المحترفون</option>
+                            <option value="entrepreneurs">رواد الأعمال</option>
+                            <option value="developers">المطورون</option>
+                            <option value="designers">المصممون</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">الوسوم</label>
+                        <input type="text" class="form-control" id="tagInput" placeholder="أضف وسم واضغط Enter">
+                        <div class="tag-input mt-2" id="tagContainer"></div>
+                        <input type="hidden" name="tags" id="tagsHidden">
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h5 class="mb-3">المتطلبات والتحضيرات</h5>
+
+                    <div class="requirement-item">
+                        <input type="checkbox" name="laptop_required" id="laptop">
+                        <label for="laptop">يتطلب إحضار حاسوب محمول</label>
+                    </div>
+
+                    <div class="requirement-item">
+                        <input type="checkbox" name="prerequisites" id="prereq">
+                        <label for="prereq">يتطلب معرفة مسبقة</label>
+                    </div>
+
+                    <div class="mb-3 mt-3">
+                        <label class="form-label">متطلبات إضافية</label>
+                        <textarea class="form-control" name="requirements" rows="3" placeholder="حدد أي متطلبات أو تحضيرات يجب على المشاركين القيام بها"></textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-lg" onclick="previousStep(2)">
+                        <i class="fas fa-arrow-right"></i> السابق
+                    </button>
+                    <button type="button" class="btn btn-primary btn-lg" onclick="nextStep(4)">
+                        التالي <i class="fas fa-arrow-left"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 4: Review -->
+        <div class="form-step d-none" id="step4">
+            <div class="form-card">
+                <h4 class="mb-4">
+                    <i class="fas fa-check-circle text-primary"></i> مراجعة ونشر الفعالية
+                </h4>
+
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    راجع المعلومات التالية قبل نشر الفعالية. يمكنك العودة لتعديل أي معلومات.
+                </div>
+
+                <div class="form-section">
+                    <h5 class="mb-3">ملخص الفعالية</h5>
+                    <div id="eventSummary">
+                        <!-- Will be populated by JavaScript -->
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h5 class="mb-3">شروط وأحكام النشر</h5>
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="terms" required>
+                        <label class="form-check-label" for="terms">
+                            أوافق على <a href="#">شروط وأحكام</a> نشر الفعاليات في المنصة
+                        </label>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="responsibility">
+                        <label class="form-check-label" for="responsibility">
+                            أتحمل المسؤولية الكاملة عن محتوى وتنظيم هذه الفعالية
+                        </label>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input type="checkbox" class="form-check-input" id="notifications" checked>
+                        <label class="form-check-label" for="notifications">
+                            أرغب في تلقي إشعارات حول التسجيلات والتحديثات
+                        </label>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-lg" onclick="previousStep(3)">
+                        <i class="fas fa-arrow-right"></i> السابق
+                    </button>
+                    <div>
+                        <button type="submit" name="action" value="draft" class="btn btn-outline-primary btn-lg me-2">
+                            <i class="fas fa-save"></i> حفظ كمسودة
+                        </button>
+                        <button type="submit" name="action" value="publish" class="btn btn-success btn-lg">
+                            <i class="fas fa-rocket"></i> نشر الفعالية
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentStep = 1;
+    let tags = [];
+
+    // Event type selection
+    document.querySelectorAll('.event-type-option').forEach(option => {
+        option.addEventListener('click', function() {
+            document.querySelectorAll('.event-type-option').forEach(opt => opt.classList.remove('selected'));
+            this.classList.add('selected');
+            document.getElementById('event_type').value = this.dataset.type;
+            document.getElementById('hidden_event_type').value = this.dataset.type;
+        });
+    });
+
+    // Step navigation
+    function nextStep(step) {
+        if (validateStep(currentStep)) {
+            document.getElementById(`step${currentStep}`).classList.add('d-none');
+            document.getElementById(`step${step}`).classList.remove('d-none');
+
+            document.querySelectorAll('.step')[currentStep - 1].classList.remove('active');
+            document.querySelectorAll('.step')[currentStep - 1].classList.add('completed');
+            document.querySelectorAll('.step')[step - 1].classList.add('active');
+
+            currentStep = step;
+
+            if (step === 4) {
+                generateSummary();
+            }
+        }
+    }
+
+    function previousStep(step) {
+        document.getElementById(`step${currentStep}`).classList.add('d-none');
+        document.getElementById(`step${step}`).classList.remove('d-none');
+
+        document.querySelectorAll('.step')[currentStep - 1].classList.remove('active');
+        document.querySelectorAll('.step')[step - 1].classList.remove('completed');
+        document.querySelectorAll('.step')[step - 1].classList.add('active');
+
+        currentStep = step;
+    }
+
+    function validateStep(step) {
+        // Add validation logic here
+        if (step === 1) {
+            const title = document.querySelector('input[name="title"]').value;
+            const eventType = document.getElementById('event_type').value;
+            const description = document.querySelector('textarea[name="short_description"]').value;
+
+            if (!title || !eventType || !description) {
+                alert('يرجى ملء جميع الحقول المطلوبة');
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Image preview
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('imagePreview').src = e.target.result;
+                document.getElementById('imagePreview').style.display = 'block';
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // Location input toggle
+    function toggleLocationInput(select) {
+        const input = document.getElementById('locationInput');
+        if (select.value === 'online') {
+            input.placeholder = 'أدخل رابط الاجتماع (Zoom, Teams, etc.)';
+        } else if (select.value === 'hybrid') {
+            input.placeholder = 'أدخل عنوان المكان ورابط الاجتماع';
+        } else {
+            input.placeholder = 'أدخل عنوان المكان';
+        }
+    }
+
+    // Tags handling
+    document.getElementById('tagInput').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const tag = this.value.trim();
+            if (tag && !tags.includes(tag)) {
+                tags.push(tag);
+                renderTags();
+                this.value = '';
+            }
+        }
+    });
+
+    function renderTags() {
+        const container = document.getElementById('tagContainer');
+        container.innerHTML = tags.map(tag => `
+            <span class="tag">
+                ${tag}
+                <span class="remove-tag" onclick="removeTag('${tag}')">&times;</span>
+            </span>
+        `).join('');
+        document.getElementById('tagsHidden').value = tags.join(',');
+    }
+
+    function removeTag(tag) {
+        tags = tags.filter(t => t !== tag);
+        renderTags();
+    }
+
+    // Generate summary
+    function generateSummary() {
+        const form = document.getElementById('createEventForm');
+        const formData = new FormData(form);
+
+        const summary = `
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>العنوان:</strong> ${formData.get('title') || 'غير محدد'}</p>
+                    <p><strong>النوع:</strong> ${document.querySelector('.event-type-option.selected')?.innerText || 'غير محدد'}</p>
+                    <p><strong>التاريخ:</strong> ${formData.get('start_date') || 'غير محدد'}</p>
+                    <p><strong>المكان:</strong> ${formData.get('location') || 'غير محدد'}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>الحد الأقصى:</strong> ${formData.get('max_participants') || '50'} مشارك</p>
+                    <p><strong>الرسوم:</strong> ${formData.get('fee') == 0 ? 'مجاني' : formData.get('fee') }</p>
+                    <p><strong>المتحدث:</strong> ${formData.get('speaker') || 'غير محدد'}</p>
+                    <p><strong>الوسوم:</strong> ${tags.join(', ') || 'لا يوجد'}</p>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('eventSummary').innerHTML = summary;
+    }
+
+    // Form submission
+    document.getElementById('createEventForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        // Validate all required fields
+        if (!document.getElementById('terms').checked) {
+            alert('يجب الموافقة على الشروط والأحكام');
+            return;
+        }
+
+        // Get action type (draft or publish)
+        const action = e.submitter.value;
+
+        // Add hidden field for action
+        const actionInput = document.createElement('input');
+        actionInput.type = 'hidden';
+        actionInput.name = 'action';
+        actionInput.value = action;
+        this.appendChild(actionInput);
+
+        // Submit the form
+        this.submit();
+    });
+</script>
+{% endblock %}

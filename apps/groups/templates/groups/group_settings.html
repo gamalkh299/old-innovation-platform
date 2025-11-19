@@ -1,0 +1,711 @@
+<!-- group_settings.html - إعدادات المجموعة -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إعدادات {{ group.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .settings-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 0;
+        border-radius: 10px;
+        margin-bottom: 30px;
+    }
+    .settings-sidebar {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        padding: 20px;
+        margin-bottom: 20px;
+        position: sticky;
+        top: 20px;
+    }
+    .settings-menu {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+    .settings-menu li {
+        margin-bottom: 5px;
+    }
+    .settings-menu a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 15px;
+        color: #495057;
+        text-decoration: none;
+        border-radius: 8px;
+        transition: all 0.3s;
+    }
+    .settings-menu a:hover {
+        background: #f8f9fa;
+        color: #667eea;
+    }
+    .settings-menu a.active {
+        background: #667eea;
+        color: white;
+    }
+    .settings-content {
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        padding: 30px;
+    }
+    .settings-section {
+        margin-bottom: 40px;
+    }
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #e9ecef;
+    }
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .section-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(102, 126, 234, 0.1);
+        color: #667eea;
+    }
+    .form-check-custom {
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        transition: all 0.3s;
+    }
+    .form-check-custom:hover {
+        background: #e9ecef;
+    }
+    .danger-zone {
+        background: #fff5f5;
+        border: 2px solid #f8d7da;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 30px;
+    }
+    .admin-list {
+        list-style: none;
+        padding: 0;
+    }
+    .admin-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 10px;
+    }
+    .admin-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    .admin-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .member-selector {
+        max-height: 300px;
+        overflow-y: auto;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 10px;
+    }
+    .member-option {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        margin-bottom: 5px;
+        border-radius: 5px;
+        transition: background 0.3s;
+    }
+    .member-option:hover {
+        background: #f8f9fa;
+    }
+    .member-option input[type="checkbox"] {
+        margin-left: 10px;
+    }
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    .stat-card {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+    }
+    .stat-number {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #667eea;
+        margin-bottom: 5px;
+    }
+    .stat-label {
+        color: #6c757d;
+        font-size: 0.9rem;
+    }
+    .tab-content {
+        padding-top: 20px;
+    }
+    .notification-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 10px;
+    }
+    .notification-info {
+        flex: 1;
+    }
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 24px;
+    }
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: #ccc;
+        transition: .4s;
+        border-radius: 34px;
+    }
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 16px;
+        width: 16px;
+        left: 4px;
+        bottom: 4px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    input:checked + .slider {
+        background-color: #667eea;
+    }
+    input:checked + .slider:before {
+        transform: translateX(26px);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Settings Header -->
+    <div class="settings-header text-center">
+        <h1 class="mb-3">
+            <i class="fas fa-cog"></i> إعدادات {{ group.name }}
+        </h1>
+        <p class="mb-0">إدارة وتخصيص إعدادات المجموعة</p>
+    </div>
+
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3">
+            <div class="settings-sidebar">
+                <ul class="settings-menu">
+                    <li>
+                        <a href="#general" class="active" data-bs-toggle="pill">
+                            <i class="fas fa-info-circle"></i> عام
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#privacy" data-bs-toggle="pill">
+                            <i class="fas fa-lock"></i> الخصوصية
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#members" data-bs-toggle="pill">
+                            <i class="fas fa-users"></i> الأعضاء
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#admins" data-bs-toggle="pill">
+                            <i class="fas fa-user-shield"></i> المدراء
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#notifications" data-bs-toggle="pill">
+                            <i class="fas fa-bell"></i> الإشعارات
+                        </a>
+                    </li>
+                    {% if is_creator %}
+                    <li>
+                        <a href="#danger" data-bs-toggle="pill" class="text-danger">
+                            <i class="fas fa-exclamation-triangle"></i> منطقة الخطر
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+                <hr>
+                <a href="{% url 'groups:detail' group.id %}" class="btn btn-outline-primary w-100">
+                    <i class="fas fa-arrow-right"></i> العودة للمجموعة
+                </a>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-md-9">
+            <div class="settings-content">
+                <!-- Statistics -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-number">{{ group.member_count }}</div>
+                        <div class="stat-label">عضو</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">{{ group.post_count }}</div>
+                        <div class="stat-label">منشور</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">{{ group.admins.count }}</div>
+                        <div class="stat-label">مدير</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-number">{{ group.created_at|timesince|slice:":2" }}</div>
+                        <div class="stat-label">مضى</div>
+                    </div>
+                </div>
+
+                <!-- Tab Content -->
+                <div class="tab-content">
+                    <!-- General Settings -->
+                    <div class="tab-pane fade show active" id="general">
+                        <div class="settings-section">
+                            <div class="section-header">
+                                <div class="section-title">
+                                    <div class="section-icon">
+                                        <i class="fas fa-info-circle"></i>
+                                    </div>
+                                    <h4 class="mb-0">الإعدادات العامة</h4>
+                                </div>
+                            </div>
+
+                            <form method="post" action="{% url 'groups:edit' group.id %}">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label class="form-label">اسم المجموعة</label>
+                                    <input type="text" class="form-control" value="{{ group.name }}" disabled>
+                                    <small class="form-text text-muted">لتغيير اسم المجموعة، اذهب إلى صفحة التعديل</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">وصف المجموعة</label>
+                                    <textarea class="form-control" rows="3" disabled>{{ group.description }}</textarea>
+                                </div>
+                                <a href="{% url 'groups:edit' group.id %}" class="btn btn-primary">
+                                    <i class="fas fa-edit"></i> تعديل المعلومات الأساسية
+                                </a>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Privacy Settings -->
+                    <div class="tab-pane fade" id="privacy">
+                        <div class="settings-section">
+                            <div class="section-header">
+                                <div class="section-title">
+                                    <div class="section-icon">
+                                        <i class="fas fa-lock"></i>
+                                    </div>
+                                    <h4 class="mb-0">إعدادات الخصوصية</h4>
+                                </div>
+                            </div>
+
+                            <form method="post">
+                                {% csrf_token %}
+                                <div class="form-check-custom">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="privacy" id="public" value="public" {% if group.privacy == 'public' %}checked{% endif %}>
+                                        <label class="form-check-label" for="public">
+                                            <strong><i class="fas fa-globe"></i> مجموعة عامة</strong>
+                                            <p class="mb-0 text-muted small">يمكن لأي شخص رؤية المجموعة والانضمام إليها</p>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="form-check-custom">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="privacy" id="private" value="private" {% if group.privacy == 'private' %}checked{% endif %}>
+                                        <label class="form-check-label" for="private">
+                                            <strong><i class="fas fa-lock"></i> مجموعة خاصة</strong>
+                                            <p class="mb-0 text-muted small">الأعضاء فقط يمكنهم رؤية محتوى المجموعة</p>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <hr>
+
+                                <div class="form-check-custom">
+                                    <div class="form-check">
+                                        {{ form.allow_member_posts }}
+                                        <label class="form-check-label" for="{{ form.allow_member_posts.id_for_label }}">
+                                            <strong>السماح للأعضاء بالنشر</strong>
+                                            <p class="mb-0 text-muted small">يمكن للأعضاء إنشاء منشورات جديدة في المجموعة</p>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="form-check-custom">
+                                    <div class="form-check">
+                                        {{ form.require_approval }}
+                                        <label class="form-check-label" for="{{ form.require_approval.id_for_label }}">
+                                            <strong>طلبات الانضمام تحتاج موافقة</strong>
+                                            <p class="mb-0 text-muted small">يجب على المدراء الموافقة على طلبات الانضمام</p>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> حفظ إعدادات الخصوصية
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Members Settings -->
+                    <div class="tab-pane fade" id="members">
+                        <div class="settings-section">
+                            <div class="section-header">
+                                <div class="section-title">
+                                    <div class="section-icon">
+                                        <i class="fas fa-users"></i>
+                                    </div>
+                                    <h4 class="mb-0">إدارة الأعضاء</h4>
+                                </div>
+                                <a href="{% url 'groups:members' group.id %}" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-list"></i> عرض جميع الأعضاء
+                                </a>
+                            </div>
+
+                            <div class="mb-4">
+                                <h6><i class="fas fa-user-plus"></i> دعوة أعضاء جدد</h6>
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <div class="mb-3">
+                                        <label class="form-label">{{ invite_form.message.label }}</label>
+                                        {{ invite_form.message }}
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">{{ invite_form.members.label }}</label>
+                                        <div class="member-selector">
+                                            {{ invite_form.members }}
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-paper-plane"></i> إرسال الدعوات
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Admins Settings -->
+                    <div class="tab-pane fade" id="admins">
+                        <div class="settings-section">
+                            <div class="section-header">
+                                <div class="section-title">
+                                    <div class="section-icon">
+                                        <i class="fas fa-user-shield"></i>
+                                    </div>
+                                    <h4 class="mb-0">إدارة المدراء</h4>
+                                </div>
+                            </div>
+
+                            <ul class="admin-list">
+                                <li class="admin-item">
+                                    <div class="admin-info">
+                                        <div class="admin-avatar">
+                                            <i class="fas fa-crown"></i>
+                                        </div>
+                                        <div>
+                                            <strong>{{ group.creator.get_full_name|default:group.creator.username }}</strong>
+                                            <span class="badge bg-warning ms-2">المنشئ</span>
+                                            <p class="mb-0 text-muted small">لا يمكن إزالة المنشئ</p>
+                                        </div>
+                                    </div>
+                                </li>
+                                {% for admin in group.admins.all %}
+                                {% if admin != group.creator %}
+                                <li class="admin-item">
+                                    <div class="admin-info">
+                                        <div class="admin-avatar">
+                                            <i class="fas fa-user"></i>
+                                        </div>
+                                        <div>
+                                            <strong>{{ admin.get_full_name|default:admin.username }}</strong>
+                                            <p class="mb-0 text-muted small">مدير منذ {{ admin.date_joined|date:"j F Y" }}</p>
+                                        </div>
+                                    </div>
+                                    {% if is_creator %}
+                                    <button class="btn btn-sm btn-outline-danger" onclick="removeAdmin({{ admin.id }})">
+                                        <i class="fas fa-user-times"></i> إزالة
+                                    </button>
+                                    {% endif %}
+                                </li>
+                                {% endif %}
+                                {% endfor %}
+                            </ul>
+
+                            {% if is_creator %}
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addAdminModal">
+                                <i class="fas fa-user-plus"></i> إضافة مدير جديد
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Notifications Settings -->
+                    <div class="tab-pane fade" id="notifications">
+                        <div class="settings-section">
+                            <div class="section-header">
+                                <div class="section-title">
+                                    <div class="section-icon">
+                                        <i class="fas fa-bell"></i>
+                                    </div>
+                                    <h4 class="mb-0">إعدادات الإشعارات</h4>
+                                </div>
+                            </div>
+
+                            <form method="post">
+                                {% csrf_token %}
+                                <div class="notification-item">
+                                    <div class="notification-info">
+                                        <strong>منشورات جديدة</strong>
+                                        <p class="mb-0 text-muted small">تلقي إشعار عند نشر محتوى جديد</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" name="notify_posts" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="notification-item">
+                                    <div class="notification-info">
+                                        <strong>أعضاء جدد</strong>
+                                        <p class="mb-0 text-muted small">تلقي إشعار عند انضمام أعضاء جدد</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" name="notify_members" checked>
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="notification-item">
+                                    <div class="notification-info">
+                                        <strong>طلبات الانضمام</strong>
+                                        <p class="mb-0 text-muted small">تلقي إشعار عند وجود طلبات انضمام جديدة</p>
+                                    </div>
+                                    <label class="switch">
+                                        <input type="checkbox" name="notify_requests">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary mt-3">
+                                    <i class="fas fa-save"></i> حفظ إعدادات الإشعارات
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Danger Zone -->
+                    {% if is_creator %}
+                    <div class="tab-pane fade" id="danger">
+                        <div class="danger-zone">
+                            <h5 class="text-danger mb-3">
+                                <i class="fas fa-exclamation-triangle"></i> منطقة الخطر
+                            </h5>
+                            <p class="text-muted">الإجراءات التالية نهائية ولا يمكن التراجع عنها</p>
+
+                            <hr>
+
+                            <div class="mb-4">
+                                <h6>نقل ملكية المجموعة</h6>
+                                <p class="text-muted small">نقل ملكية المجموعة إلى عضو آخر</p>
+                                <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#transferModal">
+                                    <i class="fas fa-exchange-alt"></i> نقل الملكية
+                                </button>
+                            </div>
+
+                            <hr>
+
+                            <div>
+                                <h6>حذف المجموعة نهائياً</h6>
+                                <p class="text-muted small">سيتم حذف جميع المنشورات والبيانات نهائياً</p>
+                                <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                                    <i class="fas fa-trash"></i> حذف المجموعة
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Admin Modal -->
+<div class="modal fade" id="addAdminModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">إضافة مدير جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>اختر عضواً لتعيينه كمدير:</p>
+                <select class="form-select" id="admin-select">
+                    <option value="">اختر عضواً...</option>
+                    {% for member in group.members.all %}
+                    {% if member not in group.admins.all %}
+                    <option value="{{ member.id }}">{{ member.get_full_name|default:member.username }}</option>
+                    {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-primary" onclick="addAdmin()">
+                    <i class="fas fa-user-shield"></i> تعيين كمدير
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+{% if is_creator %}
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">تأكيد حذف المجموعة</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-danger">
+                    <strong>تحذير!</strong> أنت على وشك حذف مجموعة "{{ group.name }}" نهائياً.
+                </div>
+                <p>سيتم حذف:</p>
+                <ul>
+                    <li>جميع المنشورات ({{ group.post_count }} منشور)</li>
+                    <li>جميع البيانات المتعلقة بالمجموعة</li>
+                    <li>إزالة جميع الأعضاء ({{ group.member_count }} عضو)</li>
+                </ul>
+                <p class="text-danger font-weight-bold">هذا الإجراء لا يمكن التراجع عنه!</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                <button type="button" class="btn btn-danger" onclick="deleteGroup()">
+                    <i class="fas fa-trash"></i> حذف المجموعة نهائياً
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Switch between tabs
+document.querySelectorAll('.settings-menu a').forEach(link => {
+    link.addEventListener('click', function(e) {
+        e.preventDefault();
+
+        // Remove active class from all links
+        document.querySelectorAll('.settings-menu a').forEach(l => l.classList.remove('active'));
+
+        // Add active class to clicked link
+        this.classList.add('active');
+
+        // Show corresponding tab content
+        const target = this.getAttribute('href');
+        document.querySelectorAll('.tab-pane').forEach(pane => {
+            pane.classList.remove('show', 'active');
+        });
+        document.querySelector(target).classList.add('show', 'active');
+    });
+});
+
+{% if is_creator %}
+function deleteGroup() {
+    fetch("{% url 'groups:delete' group.id %}", {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            window.location.href = data.redirect || "{% url 'groups:list' %}";
+        } else {
+            alert(data.error || 'حدث خطأ');
+        }
+    });
+}
+
+function addAdmin() {
+    const select = document.getElementById('admin-select');
+    const userId = select.value;
+
+    if (!userId) {
+        alert('الرجاء اختيار عضو');
+        return;
+    }
+
+    // Add AJAX call here
+    console.log('Adding admin:', userId);
+
+    // Close modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById('addAdminModal'));
+    modal.hide();
+}
+
+function removeAdmin(userId) {
+    if (confirm('هل تريد إزالة صلاحيات الإدارة من هذا العضو؟')) {
+        // Add AJAX call here
+        console.log('Removing admin:', userId);
+    }
+}
+{% endif %}
+</script>
+{% endblock %}

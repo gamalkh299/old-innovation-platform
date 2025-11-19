@@ -1,0 +1,372 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تقديم فكرة جديدة{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-section {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    .section-title {
+        color: #007bff;
+        margin-bottom: 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #007bff;
+    }
+    .help-text {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+    .required-field::after {
+        content: ' *';
+        color: red;
+    }
+    .preview-section {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        position: sticky;
+        top: 20px;
+    }
+    .suggested-tag {
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .suggested-tag:hover {
+        background: #007bff !important;
+        color: white !important;
+    }
+    .progress-indicator {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 30px;
+    }
+    .progress-step {
+        flex: 1;
+        text-align: center;
+        padding: 10px;
+        position: relative;
+    }
+    .progress-step.active {
+        color: #007bff;
+        font-weight: bold;
+    }
+    .progress-step.completed {
+        color: #28a745;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row">
+        <div class="col-md-8">
+            <!-- عنوان الصفحة -->
+            <div class="mb-4">
+                <h2><i class="fas fa-lightbulb"></i> تقديم فكرة جديدة</h2>
+                <p class="text-muted">شارك أفكارك الإبداعية واحصل على دعم المجتمع لتطويرها</p>
+            </div>
+
+            <!-- مؤشر التقدم -->
+            <div class="progress-indicator">
+                <div class="progress-step active" id="step1">
+                    <i class="fas fa-info-circle"></i>
+                    <div>المعلومات الأساسية</div>
+                </div>
+                <div class="progress-step" id="step2">
+                    <i class="fas fa-puzzle-piece"></i>
+                    <div>التفاصيل</div>
+                </div>
+                <div class="progress-step" id="step3">
+                    <i class="fas fa-tags"></i>
+                    <div>التصنيف</div>
+                </div>
+            </div>
+
+            <!-- النموذج -->
+            <form method="post" enctype="multipart/form-data" id="ideaForm">
+                {% csrf_token %}
+
+                <!-- القسم الأول: المعلومات الأساسية -->
+                <div class="form-section" id="section1">
+                    <h4 class="section-title">المعلومات الأساسية</h4>
+
+                    <div class="mb-3">
+                        <label for="{{ form.title.id_for_label }}" class="form-label required-field">
+                            عنوان الفكرة
+                        </label>
+                        {{ form.title }}
+                        <div class="help-text">اختر عنواناً واضحاً وجذاباً لفكرتك (10 أحرف على الأقل)</div>
+                        {% if form.title.errors %}
+                        <div class="text-danger">{{ form.title.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label required-field">
+                            وصف مختصر
+                        </label>
+                        {{ form.description }}
+                        <div class="help-text">اشرح فكرتك بشكل موجز وواضح</div>
+                        {% if form.description.errors %}
+                        <div class="text-danger">{{ form.description.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.idea_type.id_for_label }}" class="form-label required-field">
+                            نوع الفكرة
+                        </label>
+                        {{ form.idea_type }}
+                        {% if form.idea_type.errors %}
+                        <div class="text-danger">{{ form.idea_type.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- القسم الثاني: التفاصيل -->
+                <div class="form-section" id="section2">
+                    <h4 class="section-title">تفاصيل الفكرة</h4>
+
+                    <div class="mb-3">
+                        <label for="{{ form.problem_statement.id_for_label }}" class="form-label">
+                            بيان المشكلة
+                        </label>
+                        {{ form.problem_statement }}
+                        <div class="help-text">ما المشكلة التي تحاول حلها؟</div>
+                        {% if form.problem_statement.errors %}
+                        <div class="text-danger">{{ form.problem_statement.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.proposed_solution.id_for_label }}" class="form-label">
+                            الحل المقترح
+                        </label>
+                        {{ form.proposed_solution }}
+                        <div class="help-text">كيف ستحل هذه المشكلة؟</div>
+                        {% if form.proposed_solution.errors %}
+                        <div class="text-danger">{{ form.proposed_solution.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.expected_impact.id_for_label }}" class="form-label">
+                            الأثر المتوقع
+                        </label>
+                        {{ form.expected_impact }}
+                        <div class="help-text">ما الفائدة المتوقعة من تطبيق هذه الفكرة؟</div>
+                        {% if form.expected_impact.errors %}
+                        <div class="text-danger">{{ form.expected_impact.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- القسم الثالث: التصنيف والوسوم -->
+                <div class="form-section" id="section3">
+                    <h4 class="section-title">التصنيف والوسوم</h4>
+
+                    <div class="mb-3">
+                        <label for="{{ form.category.id_for_label }}" class="form-label">
+                            الفئة
+                        </label>
+                        {{ form.category }}
+                        {% if form.category.errors %}
+                        <div class="text-danger">{{ form.category.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.tags_input.id_for_label }}" class="form-label">
+                            الوسوم
+                        </label>
+                        {{ form.tags_input }}
+                        <div class="help-text">أضف وسوماً لتسهيل البحث عن فكرتك (مفصولة بفاصلة)</div>
+
+                        {% if suggested_tags %}
+                        <div class="mt-2">
+                            <small class="text-muted">وسوم مقترحة:</small>
+                            <div class="d-flex flex-wrap gap-2 mt-1">
+                                {% for tag in suggested_tags %}
+                                <span class="badge bg-secondary suggested-tag" data-tag="{{ tag.name }}">
+                                    + {{ tag.name }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="{{ form.attachments.id_for_label }}" class="form-label">
+                            المرفقات
+                        </label>
+                        {{ form.attachments }}
+                        <div class="help-text">يمكنك إرفاق مستندات أو صور توضيحية (حتى 10 ميجابايت)</div>
+                        {% if form.attachments.errors %}
+                        <div class="text-danger">{{ form.attachments.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- أزرار الإجراءات -->
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'ideas:list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i> إلغاء
+                    </a>
+                    <div>
+                        <button type="button" class="btn btn-outline-primary" id="saveAsDraft">
+                            <i class="fas fa-save"></i> حفظ كمسودة
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i> تقديم الفكرة
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- الشريط الجانبي -->
+        <div class="col-md-4">
+            <!-- معاينة الفكرة -->
+            <div class="preview-section">
+                <h5><i class="fas fa-eye"></i> معاينة الفكرة</h5>
+                <hr>
+                <div id="preview-content">
+                    <h6 id="preview-title" class="text-muted">عنوان الفكرة سيظهر هنا...</h6>
+                    <p id="preview-description" class="text-muted small">الوصف سيظهر هنا...</p>
+                    <div id="preview-tags" class="mt-2"></div>
+                </div>
+            </div>
+
+            <!-- نصائح -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-info-circle"></i> نصائح لفكرة ناجحة</h5>
+                    <ul class="small">
+                        <li>اجعل العنوان واضحاً وجذاباً</li>
+                        <li>اشرح المشكلة بوضوح</li>
+                        <li>قدم حلاً عملياً قابلاً للتطبيق</li>
+                        <li>وضح الفوائد المتوقعة</li>
+                        <li>استخدم وسوماً مناسبة</li>
+                        <li>أرفق أي مستندات داعمة</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- أفكارك السابقة -->
+            {% if user_ideas %}
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h5 class="card-title"><i class="fas fa-history"></i> أفكارك السابقة</h5>
+                    <div class="list-group list-group-flush">
+                        {% for idea in user_ideas %}
+                        <a href="{% url 'ideas:detail' idea.id %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex justify-content-between">
+                                <span class="small">{{ idea.title|truncatechars:30 }}</span>
+                                <span class="badge bg-{{ idea.status|default:'secondary' }}">
+                                    {{ idea.get_status_display }}
+                                </span>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    // معاينة في الوقت الفعلي
+    $('#id_title').on('input', function() {
+        $('#preview-title').text($(this).val() || 'عنوان الفكرة سيظهر هنا...');
+    });
+
+    $('#id_description').on('input', function() {
+        $('#preview-description').text($(this).val() || 'الوصف سيظهر هنا...');
+    });
+
+    // إضافة الوسوم المقترحة
+    $('.suggested-tag').click(function() {
+        const tag = $(this).data('tag');
+        const currentTags = $('#id_tags_input').val();
+        if (currentTags) {
+            $('#id_tags_input').val(currentTags + ', ' + tag);
+        } else {
+            $('#id_tags_input').val(tag);
+        }
+        $(this).fadeOut();
+        updateTagsPreview();
+    });
+
+    // تحديث معاينة الوسوم
+    function updateTagsPreview() {
+        const tags = $('#id_tags_input').val().split(',').map(t => t.trim()).filter(t => t);
+        $('#preview-tags').html(tags.map(tag =>
+            `<span class="badge bg-secondary me-1">${tag}</span>`
+        ).join(''));
+    }
+
+    $('#id_tags_input').on('input', updateTagsPreview);
+
+    // حفظ كمسودة
+    $('#saveAsDraft').click(function() {
+        $('<input>').attr({
+            type: 'hidden',
+            name: 'save_as_draft',
+            value: 'true'
+        }).appendTo('#ideaForm');
+        $('#ideaForm').submit();
+    });
+
+    // التحقق من النموذج قبل الإرسال
+    $('#ideaForm').submit(function(e) {
+        const title = $('#id_title').val();
+        const description = $('#id_description').val();
+
+        if (title && title.length < 10) {
+            alert('عنوان الفكرة يجب أن يكون 10 أحرف على الأقل');
+            e.preventDefault();
+            return false;
+        }
+
+        if (description && description.length < 20) {
+            alert('وصف الفكرة يجب أن يكون أكثر تفصيلاً');
+            e.preventDefault();
+            return false;
+        }
+    });
+
+    // تتبع التقدم في ملء النموذج
+    function updateProgress() {
+        const title = $('#id_title').val();
+        const description = $('#id_description').val();
+        const problem = $('#id_problem_statement').val();
+
+        if (title && description) {
+            $('#step1').addClass('completed').removeClass('active');
+            $('#step2').addClass('active');
+        }
+
+        if (problem) {
+            $('#step2').addClass('completed').removeClass('active');
+            $('#step3').addClass('active');
+        }
+    }
+
+    $('input, textarea, select').on('change input', updateProgress);
+});
+</script>
+{% endblock %}

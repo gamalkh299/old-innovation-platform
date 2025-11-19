@@ -1,0 +1,612 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إنشاء منشور جديد{% endblock %}
+
+{% block extra_css %}
+<style>
+    .create-post-container {
+        max-width: 600px;
+        margin: 0 auto;
+        background: #fff;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        padding: 20px;
+    }
+
+    .post-form-header {
+        border-bottom: 1px solid #eee;
+        padding-bottom: 15px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .user-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .user-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+
+    .textarea-wrapper {
+        position: relative;
+        margin-bottom: 20px;
+    }
+
+    .post-textarea {
+        width: 100%;
+        min-height: 150px;
+        border: none;
+        resize: none;
+        font-size: 16px;
+        outline: none;
+        padding: 10px 0;
+    }
+
+    .post-textarea:focus {
+        outline: none;
+    }
+
+    .char-counter {
+        position: absolute;
+        bottom: -20px;
+        right: 0;
+        font-size: 12px;
+        color: #999;
+    }
+
+    .image-preview {
+        position: relative;
+        margin-bottom: 20px;
+        max-height: 400px;
+        overflow: hidden;
+        border-radius: 10px;
+    }
+
+    .image-preview img {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+
+    .remove-image {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .remove-image:hover {
+        background: rgba(0,0,0,0.9);
+    }
+
+    .post-options {
+        display: flex;
+        gap: 20px;
+        padding: 15px 0;
+        border-top: 1px solid #eee;
+        border-bottom: 1px solid #eee;
+        margin-bottom: 20px;
+    }
+
+    .option-btn {
+        background: none;
+        border: none;
+        color: #666;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 5px;
+        transition: background 0.3s;
+    }
+
+    .option-btn:hover {
+        background: #f0f2f5;
+    }
+
+    .option-btn.active {
+        color: #007bff;
+        background: #e7f3ff;
+    }
+
+    .tags-input-wrapper {
+        margin-bottom: 20px;
+    }
+
+    .tags-input {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        min-height: 45px;
+        align-items: center;
+    }
+
+    .tag-item {
+        background: #007bff;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 14px;
+    }
+
+    .tag-item .remove-tag {
+        background: none;
+        border: none;
+        color: white;
+        cursor: pointer;
+        padding: 0;
+        font-size: 16px;
+        line-height: 1;
+    }
+
+    .tag-input {
+        border: none;
+        outline: none;
+        flex: 1;
+        min-width: 100px;
+    }
+
+    .privacy-selector {
+        margin-bottom: 20px;
+    }
+
+    .privacy-options {
+        display: flex;
+        gap: 10px;
+    }
+
+    .privacy-option {
+        flex: 1;
+        padding: 10px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+
+    .privacy-option:hover {
+        border-color: #007bff;
+    }
+
+    .privacy-option.selected {
+        border-color: #007bff;
+        background: #e7f3ff;
+    }
+
+    .privacy-option i {
+        font-size: 24px;
+        margin-bottom: 5px;
+        display: block;
+    }
+
+    .post-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-end;
+    }
+
+    .btn-cancel {
+        padding: 10px 30px;
+        background: #f0f2f5;
+        color: #333;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .btn-cancel:hover {
+        background: #e4e6eb;
+    }
+
+    .btn-publish {
+        padding: 10px 30px;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .btn-publish:hover {
+        background: #0056b3;
+    }
+
+    .btn-publish:disabled {
+        background: #b0b0b0;
+        cursor: not-allowed;
+    }
+
+    .emoji-picker {
+        position: absolute;
+        bottom: 100%;
+        left: 0;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        display: none;
+        z-index: 1000;
+    }
+
+    .emoji-picker.show {
+        display: block;
+    }
+
+    .emoji-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 5px;
+    }
+
+    .emoji-btn {
+        background: none;
+        border: none;
+        font-size: 20px;
+        cursor: pointer;
+        padding: 5px;
+        border-radius: 4px;
+    }
+
+    .emoji-btn:hover {
+        background: #f0f2f5;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="create-post-container">
+        <div class="post-form-header">
+            <h5 class="mb-0">إنشاء منشور</h5>
+            <button type="button" class="btn-close" onclick="window.history.back()"></button>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" id="postForm">
+            {% csrf_token %}
+
+            <!-- معلومات المستخدم -->
+            <div class="user-info mb-3">
+                {% if request.user.profile.avatar %}
+                    <img src="{{ request.user.profile.avatar.url }}" alt="{{ request.user.username }}" class="user-avatar">
+                {% else %}
+                    <img src="{% static 'images/default-avatar.png' %}" alt="{{ request.user.username }}" class="user-avatar">
+                {% endif %}
+                <div>
+                    <h6 class="mb-0">{{ request.user.get_full_name|default:request.user.username }}</h6>
+                    <small class="text-muted privacy-text">
+                        <i class="fas fa-globe-americas"></i> عام
+                    </small>
+                </div>
+            </div>
+
+            <!-- محتوى المنشور -->
+            <div class="textarea-wrapper">
+                <textarea
+                    name="content"
+                    class="post-textarea"
+                    placeholder="ماذا يدور في ذهنك؟"
+                    maxlength="5000"
+                    id="postContent"
+                    required
+                ></textarea>
+                <span class="char-counter">0 / 5000</span>
+            </div>
+
+            <!-- معاينة الصورة -->
+            <div class="image-preview" id="imagePreview" style="display: none;">
+                <img src="" alt="معاينة الصورة" id="previewImg">
+                <button type="button" class="remove-image" onclick="removeImage()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+            <!-- خيارات المنشور -->
+            <div class="post-options">
+                <label class="option-btn" for="imageInput">
+                    <i class="fas fa-image"></i>
+                    صورة/فيديو
+                </label>
+                <input type="file" name="image" id="imageInput" accept="image/*" style="display: none;">
+
+                <button type="button" class="option-btn" onclick="toggleEmojiPicker()">
+                    <i class="fas fa-smile"></i>
+                    مشاعر
+                </button>
+
+                <button type="button" class="option-btn" onclick="toggleTags()">
+                    <i class="fas fa-hashtag"></i>
+                    وسوم
+                </button>
+
+                <button type="button" class="option-btn">
+                    <i class="fas fa-map-marker-alt"></i>
+                    موقع
+                </button>
+            </div>
+
+            <!-- إدخال الوسوم -->
+            <div class="tags-input-wrapper" id="tagsWrapper" style="display: none;">
+                <label class="form-label">الوسوم</label>
+                <div class="tags-input" id="tagsContainer">
+                    <input
+                        type="text"
+                        class="tag-input"
+                        placeholder="اضغط Enter لإضافة وسم"
+                        id="tagInput"
+                    >
+                </div>
+                <input type="hidden" name="tags_input" id="tagsHidden">
+                <small class="text-muted">افصل بين الوسوم بالضغط على Enter</small>
+            </div>
+
+            <!-- اختيار الخصوصية -->
+            <div class="privacy-selector">
+                <label class="form-label">من يمكنه رؤية منشورك؟</label>
+                <div class="privacy-options">
+                    <div class="privacy-option selected" data-privacy="public">
+                        <i class="fas fa-globe-americas"></i>
+                        <small>عام</small>
+                    </div>
+                    <div class="privacy-option" data-privacy="friends">
+                        <i class="fas fa-user-friends"></i>
+                        <small>المتابعون</small>
+                    </div>
+                    <div class="privacy-option" data-privacy="private">
+                        <i class="fas fa-lock"></i>
+                        <small>خاص</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- أزرار الإجراءات -->
+            <div class="post-actions">
+                <button type="button" class="btn-cancel" onclick="window.history.back()">إلغاء</button>
+                <button type="submit" class="btn-publish" id="publishBtn">نشر</button>
+            </div>
+        </form>
+
+        <!-- منتقي الإيموجي -->
+        <div class="emoji-picker" id="emojiPicker">
+            <div class="emoji-grid">
+                <button type="button" class="emoji-btn" onclick="addEmoji('😀')">😀</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😃')">😃</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😄')">😄</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😁')">😁</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😅')">😅</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😂')">😂</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('🤣')">🤣</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😊')">😊</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😇')">😇</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('🙂')">🙂</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😉')">😉</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😌')">😌</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😍')">😍</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('🥰')">🥰</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😘')">😘</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😗')">😗</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😙')">😙</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😚')">😚</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😋')">😋</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😛')">😛</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😜')">😜</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('🤪')">🤪</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('😝')">😝</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('🤗')">🤗</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('❤️')">❤️</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('🧡')">🧡</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('💛')">💛</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('💚')">💚</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('💙')">💙</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('💜')">💜</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('🖤')">🖤</button>
+                <button type="button" class="emoji-btn" onclick="addEmoji('👍')">👍</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const postContent = document.getElementById('postContent');
+    const charCounter = document.querySelector('.char-counter');
+    const imageInput = document.getElementById('imageInput');
+    const imagePreview = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    const tagsWrapper = document.getElementById('tagsWrapper');
+    const tagInput = document.getElementById('tagInput');
+    const tagsContainer = document.getElementById('tagsContainer');
+    const tagsHidden = document.getElementById('tagsHidden');
+    const emojiPicker = document.getElementById('emojiPicker');
+
+    let tags = [];
+
+    // عداد الأحرف
+    postContent.addEventListener('input', function() {
+        const length = this.value.length;
+        charCounter.textContent = `${length} / 5000`;
+
+        if (length > 4500) {
+            charCounter.style.color = '#dc3545';
+        } else if (length > 4000) {
+            charCounter.style.color = '#ffc107';
+        } else {
+            charCounter.style.color = '#999';
+        }
+    });
+
+    // معاينة الصورة
+    imageInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImg.src = e.target.result;
+                imagePreview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    // إزالة الصورة
+    function removeImage() {
+        imageInput.value = '';
+        imagePreview.style.display = 'none';
+        previewImg.src = '';
+    }
+
+    // تبديل الوسوم
+    function toggleTags() {
+        tagsWrapper.style.display = tagsWrapper.style.display === 'none' ? 'block' : 'none';
+        if (tagsWrapper.style.display === 'block') {
+            tagInput.focus();
+        }
+    }
+
+    // إضافة وسم
+    tagInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const tag = this.value.trim();
+            if (tag && !tags.includes(tag)) {
+                tags.push(tag);
+                renderTags();
+                this.value = '';
+            }
+        }
+    });
+
+    // عرض الوسوم
+    function renderTags() {
+        const tagElements = tags.map(tag => `
+            <div class="tag-item">
+                ${tag}
+                <button type="button" class="remove-tag" onclick="removeTag('${tag}')">×</button>
+            </div>
+        `).join('');
+
+        tagsContainer.innerHTML = tagElements + `
+            <input
+                type="text"
+                class="tag-input"
+                placeholder="اضغط Enter لإضافة وسم"
+                id="tagInput"
+            >
+        `;
+
+        // إعادة ربط حدث الإدخال
+        document.getElementById('tagInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const tag = this.value.trim();
+                if (tag && !tags.includes(tag)) {
+                    tags.push(tag);
+                    renderTags();
+                }
+            }
+        });
+
+        // تحديث الحقل المخفي
+        tagsHidden.value = tags.join(', ');
+    }
+
+    // إزالة وسم
+    function removeTag(tag) {
+        tags = tags.filter(t => t !== tag);
+        renderTags();
+    }
+
+    // اختيار الخصوصية
+    document.querySelectorAll('.privacy-option').forEach(option => {
+        option.addEventListener('click', function() {
+            document.querySelectorAll('.privacy-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            this.classList.add('selected');
+
+            const privacy = this.dataset.privacy;
+            const privacyText = document.querySelector('.privacy-text');
+
+            switch(privacy) {
+                case 'public':
+                    privacyText.innerHTML = '<i class="fas fa-globe-americas"></i> عام';
+                    break;
+                case 'friends':
+                    privacyText.innerHTML = '<i class="fas fa-user-friends"></i> المتابعون';
+                    break;
+                case 'private':
+                    privacyText.innerHTML = '<i class="fas fa-lock"></i> خاص';
+                    break;
+            }
+        });
+    });
+
+    // تبديل منتقي الإيموجي
+    function toggleEmojiPicker() {
+        emojiPicker.classList.toggle('show');
+    }
+
+    // إضافة إيموجي
+    function addEmoji(emoji) {
+        const cursorPos = postContent.selectionStart;
+        const textBefore = postContent.value.substring(0, cursorPos);
+        const textAfter = postContent.value.substring(cursorPos);
+
+        postContent.value = textBefore + emoji + textAfter;
+        postContent.focus();
+        postContent.setSelectionRange(cursorPos + emoji.length, cursorPos + emoji.length);
+
+        // تحديث عداد الأحرف
+        const event = new Event('input');
+        postContent.dispatchEvent(event);
+
+        // إخفاء منتقي الإيموجي
+        emojiPicker.classList.remove('show');
+    }
+
+    // إغلاق منتقي الإيموجي عند النقر خارجه
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.option-btn') && !e.target.closest('.emoji-picker')) {
+            emojiPicker.classList.remove('show');
+        }
+    });
+
+    // التحقق من النموذج قبل الإرسال
+    document.getElementById('postForm').addEventListener('submit', function(e) {
+        if (postContent.value.trim().length === 0 && !imageInput.files[0]) {
+            e.preventDefault();
+            alert('يجب إضافة محتوى أو صورة للمنشور');
+            return false;
+        }
+    });
+</script>
+{% endblock %}

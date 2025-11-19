@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}المشاريع - منصة الابتكار المؤسسي{% endblock %}
+
+{% block extra_css %}
+<style>
+    .project-card {
+        transition: transform 0.3s, box-shadow 0.3s;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .project-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .status-badge {
+        font-size: 0.85rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+    }
+    .progress-bar-container {
+        background-color: #f0f0f0;
+        border-radius: 10px;
+        height: 8px;
+        overflow: hidden;
+    }
+    .team-member-avatar {
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        border: 2px solid white;
+        margin-left: -10px;
+    }
+    .team-member-avatar:first-child {
+        margin-left: 0;
+    }
+    .filter-btn {
+        border-radius: 20px;
+        padding: 0.5rem 1.5rem;
+        transition: all 0.3s;
+    }
+    .filter-btn.active {
+        background-color: #0d6efd;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="display-5 fw-bold">
+                <i class="fas fa-project-diagram text-primary"></i> المشاريع
+            </h1>
+            <p class="text-muted">إدارة ومتابعة المشاريع المبتكرة</p>
+        </div>
+        <div class="col-md-4 text-end">
+            {% if user.is_authenticated %}
+            <a href="{% url 'projects:create' %}" class="btn btn-primary btn-lg">
+                <i class="fas fa-plus-circle"></i> مشروع جديد
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-folder-open fa-2x text-primary mb-2"></i>
+                    <h3 class="mb-0">{{ stats.total_projects }}</h3>
+                    <small class="text-muted">إجمالي المشاريع</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-spinner fa-2x text-warning mb-2"></i>
+                    <h3 class="mb-0">{{ stats.in_progress }}</h3>
+                    <small class="text-muted">قيد التنفيذ</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                    <h3 class="mb-0">{{ stats.completed }}</h3>
+                    <small class="text-muted">مكتملة</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center">
+                    <i class="fas fa-users fa-2x text-info mb-2"></i>
+                    <h3 class="mb-0">{{ stats.total_team_members }}</h3>
+                    <small class="text-muted">أعضاء الفريق</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <form method="get" class="d-flex justify-content-between align-items-center">
+                <div class="btn-group" role="group">
+                    <a href="?status=all" class="btn btn-outline-primary filter-btn {% if not status_filter or status_filter == 'all' %}active{% endif %}">
+                        جميع المشاريع
+                    </a>
+                    <a href="?status=planning" class="btn btn-outline-primary filter-btn {% if status_filter == 'planning' %}active{% endif %}">
+                        التخطيط
+                    </a>
+                    <a href="?status=in_progress" class="btn btn-outline-primary filter-btn {% if status_filter == 'in_progress' %}active{% endif %}">
+                        قيد التنفيذ
+                    </a>
+                    <a href="?status=completed" class="btn btn-outline-primary filter-btn {% if status_filter == 'completed' %}active{% endif %}">
+                        مكتملة
+                    </a>
+                    <a href="?status=on_hold" class="btn btn-outline-primary filter-btn {% if status_filter == 'on_hold' %}active{% endif %}">
+                        معلقة
+                    </a>
+                </div>
+
+                <div class="input-group" style="width: 300px;">
+                    <input type="text" name="search" class="form-control"
+                           placeholder="البحث في المشاريع..." value="{{ search_query }}">
+                    <button class="btn btn-outline-secondary" type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Projects Grid -->
+    <div class="row">
+        {% for project in projects %}
+        <div class="col-md-4 mb-4">
+            <div class="card project-card h-100 shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title mb-0">{{ project.name }}</h5>
+                        <span class="badge
+                            {% if project.status == 'planning' %}bg-info
+                            {% elif project.status == 'in_progress' %}bg-warning
+                            {% elif project.status == 'completed' %}bg-success
+                            {% elif project.status == 'on_hold' %}bg-secondary
+                            {% else %}bg-danger{% endif %} status-badge">
+                            {{ project.get_status_display }}
+                        </span>
+                    </div>
+
+                    <p class="text-muted small mb-3">
+                        {{ project.description|truncatewords:15 }}
+                    </p>
+
+                    <!-- Progress -->
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <small class="text-muted">التقدم</small>
+                            <small class="
+                                {% if project.progress >= 80 %}text-success
+                                {% elif project.progress >= 50 %}text-warning
+                                {% else %}text-danger{% endif %} fw-bold">
+                                {{ project.progress }}%
+                            </small>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar
+                                {% if project.progress >= 80 %}bg-success
+                                {% elif project.progress >= 50 %}bg-warning
+                                {% else %}bg-danger{% endif %}"
+                                style="width: {{ project.progress }}%; height: 100%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Team Members -->
+                    <div class="mb-3">
+                        <small class="text-muted d-block mb-2">أعضاء الفريق ({{ project.team_size }})</small>
+                        <div class="d-flex">
+                            {% for member in project.team_members.all|slice:":3" %}
+                            <img src="https://ui-avatars.com/api/?name={{ member.get_full_name|default:member.username }}&background=random&color=fff&font-size=0.33"
+                                 class="team-member-avatar"
+                                 alt="{{ member.get_full_name|default:member.username }}"
+                                 title="{{ member.get_full_name|default:member.username }}">
+                            {% endfor %}
+                            {% if project.team_size > 3 %}
+                            <div class="team-member-avatar bg-secondary d-flex align-items-center justify-content-center text-white">
+                                +{{ project.team_size|add:"-3" }}
+                            </div>
+                            {% endif %}
+                            {% if project.team_size == 0 %}
+                            <span class="text-muted small">لا يوجد أعضاء بعد</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Footer Info -->
+                    <div class="d-flex justify-content-between text-muted small">
+                        <span>
+                            <i class="far fa-calendar"></i>
+                            {{ project.start_date|date:"j F Y" }}
+                        </span>
+                        <span>
+                            <i class="fas fa-tasks"></i>
+                            {{ project.tasks_count }} مهمة
+                        </span>
+                    </div>
+
+                    <!-- Budget if exists -->
+                    {% if project.budget %}
+                    <div class="mt-2 text-muted small">
+                        <i class="fas fa-money-bill-wave"></i>
+                        {{ project.budget|floatformat:0 }} ر.س
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a href="{% url 'projects:detail' project.id %}" class="btn btn-sm btn-outline-primary w-100">
+                        عرض التفاصيل <i class="fas fa-arrow-left"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle fa-2x mb-3"></i>
+                <h5>لا توجد مشاريع حالياً</h5>
+                <p>ابدأ بإنشاء مشروعك الأول</p>
+                {% if user.is_authenticated %}
+                <a href="{% url 'projects:create' %}" class="btn btn-primary mt-2">
+                    <i class="fas fa-plus-circle"></i> إنشاء مشروع جديد
+                </a>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                    السابق
+                </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+                <a class="page-link" href="#" tabindex="-1">السابق</a>
+            </li>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                <li class="page-item active"><a class="page-link" href="#">{{ num }}</a></li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                        {{ num }}
+                    </a>
+                </li>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                    التالي
+                </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+                <a class="page-link" href="#">التالي</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Filter functionality
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            // Add filtering logic here
+        });
+    });
+</script>
+{% endblock %}

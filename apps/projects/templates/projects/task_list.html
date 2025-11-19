@@ -1,0 +1,537 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}المهام - {{ project.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .tasks-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem 0;
+        border-radius: 0 0 20px 20px;
+        margin-bottom: 2rem;
+    }
+    .filter-card {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        margin-bottom: 2rem;
+    }
+    .task-card {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+        border-left: 4px solid transparent;
+    }
+    .task-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    }
+    .task-card.priority-critical {
+        border-left-color: #dc3545;
+    }
+    .task-card.priority-high {
+        border-left-color: #fd7e14;
+    }
+    .task-card.priority-medium {
+        border-left-color: #ffc107;
+    }
+    .task-card.priority-low {
+        border-left-color: #28a745;
+    }
+    .task-checkbox {
+        width: 24px;
+        height: 24px;
+        cursor: pointer;
+    }
+    .task-completed {
+        opacity: 0.7;
+    }
+    .task-completed .task-title {
+        text-decoration: line-through;
+    }
+    .assignee-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 2px solid white;
+        margin-left: -10px;
+    }
+    .assignee-avatar:first-child {
+        margin-left: 0;
+    }
+    .stat-box {
+        background: white;
+        border-radius: 10px;
+        padding: 1.5rem;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .kanban-column {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 1rem;
+        min-height: 400px;
+    }
+    .kanban-card {
+        background: white;
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 0.75rem;
+        cursor: move;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .kanban-card.dragging {
+        opacity: 0.5;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Tasks Header -->
+<div class="tasks-header">
+    <div class="container">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb bg-transparent p-0 mb-2">
+                <li class="breadcrumb-item"><a href="{% url 'projects:list' %}" class="text-white-50">المشاريع</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'projects:detail' project.id %}" class="text-white-50">{{ project.name }}</a></li>
+                <li class="breadcrumb-item active text-white" aria-current="page">المهام</li>
+            </ol>
+        </nav>
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-6 fw-bold mb-2">مهام المشروع</h1>
+                <p class="mb-0 opacity-75">{{ project.name }}</p>
+            </div>
+            <div class="col-md-4 text-end">
+                {% if user.is_authenticated %}
+                <a href="{% url 'projects:task_create' project.id %}" class="btn btn-light">
+                    <i class="fas fa-plus-circle"></i> مهمة جديدة
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="stat-box">
+                <i class="fas fa-tasks fa-2x text-primary mb-2"></i>
+                <h3 class="mb-0">{{ stats.total }}</h3>
+                <small class="text-muted">إجمالي المهام</small>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-box">
+                <i class="fas fa-clock fa-2x text-warning mb-2"></i>
+                <h3 class="mb-0">{{ stats.pending }}</h3>
+                <small class="text-muted">معلقة</small>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-box">
+                <i class="fas fa-spinner fa-2x text-info mb-2"></i>
+                <h3 class="mb-0">{{ stats.in_progress }}</h3>
+                <small class="text-muted">قيد التنفيذ</small>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-box">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h3 class="mb-0">{{ stats.completed }}</h3>
+                <small class="text-muted">مكتملة</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Toggle and Filters -->
+    <div class="filter-card">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-primary active" onclick="setView('list')">
+                        <i class="fas fa-list"></i> قائمة
+                    </button>
+                    <button type="button" class="btn btn-outline-primary" onclick="setView('kanban')">
+                        <i class="fas fa-columns"></i> لوحة كانبان
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="row g-2">
+                    <div class="col-md-6">
+                        <select class="form-select" id="statusFilter" onchange="filterTasks()">
+                            <option value="">جميع الحالات</option>
+                            <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>معلقة</option>
+                            <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>قيد التنفيذ</option>
+                            <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>مكتملة</option>
+                            <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>ملغاة</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <select class="form-select" id="priorityFilter" onchange="filterTasks()">
+                            <option value="">جميع الأولويات</option>
+                            <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>منخفضة</option>
+                            <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>متوسطة</option>
+                            <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>عالية</option>
+                            <option value="critical" {% if priority_filter == 'critical' %}selected{% endif %}>حرجة</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- List View -->
+    <div id="listView">
+        {% for task in tasks %}
+        <div class="task-card priority-{{ task.priority }} {% if task.status == 'completed' %}task-completed{% endif %}">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    <input type="checkbox" class="task-checkbox"
+                           {% if task.status == 'completed' %}checked{% endif %}
+                           onchange="toggleTaskStatus({{ task.id }}, this.checked)">
+                </div>
+                <div class="col">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h5 class="task-title mb-1">
+                                <a href="{% url 'projects:task_detail' task.id %}" class="text-decoration-none text-dark">
+                                    {{ task.title }}
+                                </a>
+                            </h5>
+                            <p class="text-muted mb-2">{{ task.description|truncatewords:20 }}</p>
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="badge
+                                    {% if task.priority == 'critical' %}bg-danger
+                                    {% elif task.priority == 'high' %}bg-orange
+                                    {% elif task.priority == 'medium' %}bg-warning
+                                    {% else %}bg-success{% endif %}">
+                                    {{ task.get_priority_display }}
+                                </span>
+                                <span class="badge
+                                    {% if task.status == 'completed' %}bg-success
+                                    {% elif task.status == 'in_progress' %}bg-primary
+                                    {% elif task.status == 'cancelled' %}bg-danger
+                                    {% else %}bg-secondary{% endif %}">
+                                    {{ task.get_status_display }}
+                                </span>
+                                <small class="text-muted">
+                                    <i class="far fa-calendar"></i>
+                                    استحقاق: {{ task.due_date|date:"j F Y" }}
+                                </small>
+                                {% if task.attachments %}
+                                <small class="text-muted">
+                                    <i class="fas fa-paperclip"></i> مرفق
+                                </small>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <div class="d-flex mb-2">
+                                {% for assignee in task.assigned_to.all|slice:":3" %}
+                                <img src="https://ui-avatars.com/api/?name={{ assignee.get_full_name|default:assignee.username }}&background=random&color=fff"
+                                     class="assignee-avatar"
+                                     alt="{{ assignee.get_full_name|default:assignee.username }}"
+                                     title="{{ assignee.get_full_name|default:assignee.username }}">
+                                {% endfor %}
+                                {% if task.assigned_to.count > 3 %}
+                                <div class="assignee-avatar bg-secondary d-flex align-items-center justify-content-center text-white">
+                                    +{{ task.assigned_to.count|add:"-3" }}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <a href="{% url 'projects:task_detail' task.id %}" class="btn btn-outline-primary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                {% if user.is_authenticated %}
+                                <a href="{% url 'projects:task_edit' task.id %}" class="btn btn-outline-warning">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <button onclick="deleteTask({{ task.id }})" class="btn btn-outline-danger">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center py-5">
+            <i class="fas fa-tasks fa-4x text-muted mb-3"></i>
+            <h4>لا توجد مهام</h4>
+            <p class="text-muted">لم يتم إضافة أي مهام لهذا المشروع بعد</p>
+            {% if user.is_authenticated %}
+            <a href="{% url 'projects:task_create' project.id %}" class="btn btn-primary mt-3">
+                <i class="fas fa-plus-circle"></i> إضافة أول مهمة
+            </a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Kanban View (Hidden by default) -->
+    <div id="kanbanView" style="display: none;">
+        <div class="row">
+            <div class="col-md-3">
+                <div class="kanban-column">
+                    <h6 class="mb-3">
+                        <span class="badge bg-secondary">معلقة</span>
+                        <span class="float-end small text-muted">{{ stats.pending }}</span>
+                    </h6>
+                    <div class="kanban-drop-zone" data-status="pending">
+                        {% for task in tasks %}
+                            {% if task.status == 'pending' %}
+                            <div class="kanban-card" draggable="true" data-task-id="{{ task.id }}">
+                                <h6 class="mb-2">{{ task.title }}</h6>
+                                <p class="small text-muted mb-2">{{ task.description|truncatewords:10 }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge
+                                        {% if task.priority == 'critical' %}bg-danger
+                                        {% elif task.priority == 'high' %}bg-orange
+                                        {% elif task.priority == 'medium' %}bg-warning
+                                        {% else %}bg-success{% endif %} small">
+                                        {{ task.get_priority_display }}
+                                    </span>
+                                    <small class="text-muted">{{ task.due_date|date:"j/n" }}</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kanban-column">
+                    <h6 class="mb-3">
+                        <span class="badge bg-primary">قيد التنفيذ</span>
+                        <span class="float-end small text-muted">{{ stats.in_progress }}</span>
+                    </h6>
+                    <div class="kanban-drop-zone" data-status="in_progress">
+                        {% for task in tasks %}
+                            {% if task.status == 'in_progress' %}
+                            <div class="kanban-card" draggable="true" data-task-id="{{ task.id }}">
+                                <h6 class="mb-2">{{ task.title }}</h6>
+                                <p class="small text-muted mb-2">{{ task.description|truncatewords:10 }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge
+                                        {% if task.priority == 'critical' %}bg-danger
+                                        {% elif task.priority == 'high' %}bg-orange
+                                        {% elif task.priority == 'medium' %}bg-warning
+                                        {% else %}bg-success{% endif %} small">
+                                        {{ task.get_priority_display }}
+                                    </span>
+                                    <small class="text-muted">{{ task.due_date|date:"j/n" }}</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kanban-column">
+                    <h6 class="mb-3">
+                        <span class="badge bg-success">مكتملة</span>
+                        <span class="float-end small text-muted">{{ stats.completed }}</span>
+                    </h6>
+                    <div class="kanban-drop-zone" data-status="completed">
+                        {% for task in tasks %}
+                            {% if task.status == 'completed' %}
+                            <div class="kanban-card" draggable="true" data-task-id="{{ task.id }}">
+                                <h6 class="mb-2">{{ task.title }}</h6>
+                                <p class="small text-muted mb-2">{{ task.description|truncatewords:10 }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge
+                                        {% if task.priority == 'critical' %}bg-danger
+                                        {% elif task.priority == 'high' %}bg-orange
+                                        {% elif task.priority == 'medium' %}bg-warning
+                                        {% else %}bg-success{% endif %} small">
+                                        {{ task.get_priority_display }}
+                                    </span>
+                                    <small class="text-muted">{{ task.due_date|date:"j/n" }}</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="kanban-column">
+                    <h6 class="mb-3">
+                        <span class="badge bg-danger">ملغاة</span>
+                        <span class="float-end small text-muted">{{ stats.cancelled }}</span>
+                    </h6>
+                    <div class="kanban-drop-zone" data-status="cancelled">
+                        {% for task in tasks %}
+                            {% if task.status == 'cancelled' %}
+                            <div class="kanban-card" draggable="true" data-task-id="{{ task.id }}">
+                                <h6 class="mb-2">{{ task.title }}</h6>
+                                <p class="small text-muted mb-2">{{ task.description|truncatewords:10 }}</p>
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="badge
+                                        {% if task.priority == 'critical' %}bg-danger
+                                        {% elif task.priority == 'high' %}bg-orange
+                                        {% elif task.priority == 'medium' %}bg-warning
+                                        {% else %}bg-success{% endif %} small">
+                                        {{ task.get_priority_display }}
+                                    </span>
+                                    <small class="text-muted">{{ task.due_date|date:"j/n" }}</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // View Toggle
+    function setView(view) {
+        if (view === 'list') {
+            document.getElementById('listView').style.display = 'block';
+            document.getElementById('kanbanView').style.display = 'none';
+            document.querySelectorAll('.btn-group button')[0].classList.add('active');
+            document.querySelectorAll('.btn-group button')[1].classList.remove('active');
+        } else {
+            document.getElementById('listView').style.display = 'none';
+            document.getElementById('kanbanView').style.display = 'block';
+            document.querySelectorAll('.btn-group button')[0].classList.remove('active');
+            document.querySelectorAll('.btn-group button')[1].classList.add('active');
+        }
+    }
+
+    // Filter Tasks
+    function filterTasks() {
+        const status = document.getElementById('statusFilter').value;
+        const priority = document.getElementById('priorityFilter').value;
+        let url = "{% url 'projects:tasks_list' project.id %}?";
+
+        if (status) url += `status=${status}&`;
+        if (priority) url += `priority=${priority}&`;
+
+        window.location.href = url;
+    }
+
+    // Toggle Task Status
+    function toggleTaskStatus(taskId, completed) {
+        const url = `/projects/task/${taskId}/complete/`;
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ completed: completed })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('حدث خطأ في تحديث حالة المهمة');
+        });
+    }
+
+    // Delete Task
+    function deleteTask(taskId) {
+        if (!confirm('هل أنت متأكد من حذف هذه المهمة؟')) return;
+
+        const url = `/projects/task/${taskId}/delete/`;
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert(data.message || 'حدث خطأ في حذف المهمة');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('حدث خطأ في حذف المهمة');
+        });
+    }
+
+    // Drag and Drop for Kanban
+    let draggedElement = null;
+
+    document.querySelectorAll('.kanban-card').forEach(card => {
+        card.addEventListener('dragstart', function(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+        });
+
+        card.addEventListener('dragend', function(e) {
+            this.classList.remove('dragging');
+        });
+    });
+
+    document.querySelectorAll('.kanban-drop-zone').forEach(zone => {
+        zone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+        });
+
+        zone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            if (draggedElement) {
+                this.appendChild(draggedElement);
+                // Update task status
+                const taskId = draggedElement.dataset.taskId;
+                const newStatus = this.dataset.status;
+                // Call API to update status
+                updateTaskStatus(taskId, newStatus);
+            }
+        });
+    });
+
+    function updateTaskStatus(taskId, status) {
+        // Implementation for updating task status via API
+        const url = `/projects/task/${taskId}/`;
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': '{{ csrf_token }}',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ status: status })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log(`Task ${taskId} updated to status ${status}`);
+                // Update counters
+                location.reload();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+        });
+    }
+</script>
+{% endblock %}

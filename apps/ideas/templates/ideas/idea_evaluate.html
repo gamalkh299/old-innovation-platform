@@ -1,0 +1,698 @@
+<!-- templates/ideas/idea_evaluate.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}تقييم: {{ idea.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .evaluation-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 40px 0;
+        margin-bottom: 30px;
+        border-radius: 0 0 20px 20px;
+    }
+
+    .evaluation-card {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        margin-bottom: 20px;
+    }
+
+    .ai-results-section {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+    }
+
+    .score-circle {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        margin: 0 auto;
+    }
+
+    .score-value {
+        font-size: 2.5rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .criteria-item {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border-left: 4px solid #007bff;
+    }
+
+    .score-slider {
+        width: 100%;
+        margin: 15px 0;
+    }
+
+    .score-display {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #007bff;
+        text-align: center;
+        padding: 10px;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+
+    .range-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-top: 5px;
+    }
+
+    .comparison-table {
+        width: 100%;
+        margin-top: 20px;
+    }
+
+    .comparison-table th {
+        background: #f8f9fa;
+        padding: 12px;
+        text-align: center;
+        font-weight: 600;
+    }
+
+    .comparison-table td {
+        padding: 10px;
+        text-align: center;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .score-badge {
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .score-excellent { background: #d4edda; color: #155724; }
+    .score-good { background: #fff3cd; color: #856404; }
+    .score-average { background: #ffeaa7; color: #d63031; }
+    .score-poor { background: #f8d7da; color: #721c24; }
+
+    .subcriteria-section {
+        background: white;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 15px;
+        border: 1px solid #e9ecef;
+    }
+
+    .subcriteria-item {
+        padding: 12px;
+        margin: 10px 0;
+        background: #f8f9fa;
+        border-radius: 6px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .manual-input-group {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .weight-badge {
+        background: #e9ecef;
+        padding: 5px 12px;
+        border-radius: 15px;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .nav-pills .nav-link {
+        border-radius: 20px;
+        padding: 10px 25px;
+        margin: 0 5px;
+    }
+
+    .nav-pills .nav-link.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .total-score-section {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 15px;
+        text-align: center;
+        margin-top: 30px;
+    }
+
+    .total-score-value {
+        font-size: 3rem;
+        font-weight: bold;
+        margin: 10px 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="evaluation-header">
+    <div class="container">
+        <h1 class="mb-3">
+            <i class="fas fa-clipboard-check"></i> تقييم الفكرة
+        </h1>
+        <div class="row">
+            <div class="col-md-8">
+                <h3>{{ idea.title }}</h3>
+                <p class="mb-0 opacity-75">{{ idea.description|truncatewords:30 }}</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{% url 'ideas:detail' idea.id %}" class="btn btn-light">
+                    <i class="fas fa-arrow-right"></i> العودة للفكرة
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- عرض نتائج الذكاء الاصطناعي إن وجدت -->
+    {% if latest_ai_evaluation %}
+    <div class="ai-results-section">
+        <h3 class="mb-4 text-center">
+            <i class="fas fa-robot"></i> نتائج التقييم بالذكاء الاصطناعي
+        </h3>
+
+        <div class="row">
+            <div class="col-md-3">
+                <div class="score-circle">
+                    <div class="score-value">{{ latest_ai_evaluation.total_score|floatformat:1 }}</div>
+                    <small>النتيجة الكلية</small>
+                </div>
+                <p class="text-center mt-3">
+                    <span class="score-badge {% if latest_ai_evaluation.total_score >= 80 %}score-excellent{% elif latest_ai_evaluation.total_score >= 60 %}score-good{% elif latest_ai_evaluation.total_score >= 40 %}score-average{% else %}score-poor{% endif %}">
+                        {{ latest_ai_evaluation.get_score_category }}
+                    </span>
+                </p>
+            </div>
+
+            <div class="col-md-9">
+                <table class="comparison-table table">
+                    <thead>
+                        <tr>
+                            <th>المعيار</th>
+                            <th>النتيجة</th>
+                            <th>التفاصيل</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><i class="fas fa-chart-line text-primary"></i> الأثر المتوقع</td>
+                            <td>
+                                <strong>{{ latest_ai_evaluation.impact_score|floatformat:1 }}%</strong>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-primary" style="width: {{ latest_ai_evaluation.impact_score }}%"></div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if ai_detailed_results.impact.feedback %}
+                                    <small>{{ ai_detailed_results.impact.feedback }}</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><i class="fas fa-cogs text-success"></i> القابلية والنطاق</td>
+                            <td>
+                                <strong>{{ latest_ai_evaluation.feasibility_score|floatformat:1 }}%</strong>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-success" style="width: {{ latest_ai_evaluation.feasibility_score }}%"></div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if ai_detailed_results.feasibility.feedback %}
+                                    <small>{{ ai_detailed_results.feasibility.feedback }}</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><i class="fas fa-lightbulb text-warning"></i> الابتكار</td>
+                            <td>
+                                <strong>{{ latest_ai_evaluation.innovation_score|floatformat:1 }}%</strong>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-warning" style="width: {{ latest_ai_evaluation.innovation_score }}%"></div>
+                                </div>
+                            </td>
+                            <td>
+                                {% if ai_detailed_results.innovation.feedback %}
+                                    <small>{{ ai_detailed_results.innovation.feedback }}</small>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                {% if latest_ai_evaluation.recommendations %}
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-tasks"></i> التوصيات:</h6>
+                    <p class="mb-0">{{ latest_ai_evaluation.recommendations|linebreaks }}</p>
+                </div>
+                {% endif %}
+
+                <div class="text-muted small">
+                    <i class="fas fa-calendar"></i> تم التقييم: {{ latest_ai_evaluation.created_at|date:"j F Y - g:i A" }}
+                    | <i class="fas fa-microchip"></i> النموذج: {{ latest_ai_evaluation.model_used|upper }}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-warning">
+        <i class="fas fa-info-circle"></i> لم يتم تقييم هذه الفكرة بالذكاء الاصطناعي بعد.
+        <a href="{% url 'ideas:ai_evaluation_form' idea.id %}" class="btn btn-sm btn-primary float-end">
+            <i class="fas fa-robot"></i> تقييم بالذكاء الاصطناعي
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- نموذج التقييم اليدوي -->
+    <form method="post" id="manualEvaluationForm">
+        {% csrf_token %}
+
+        <div class="evaluation-card">
+            <h4 class="mb-4">
+                <i class="fas fa-user-check"></i> التقييم اليدوي النهائي
+            </h4>
+
+            <!-- التبويبات للمعايير -->
+            <ul class="nav nav-pills mb-4" id="criteriaTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="impact-tab" data-bs-toggle="tab" data-bs-target="#impact" type="button">
+                        <i class="fas fa-chart-line"></i> الأثر المتوقع
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="feasibility-tab" data-bs-toggle="tab" data-bs-target="#feasibility" type="button">
+                        <i class="fas fa-cogs"></i> القابلية والنطاق
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="innovation-tab" data-bs-toggle="tab" data-bs-target="#innovation" type="button">
+                        <i class="fas fa-lightbulb"></i> الابتكار
+                    </button>
+                </li>
+            </ul>
+
+            <!-- محتوى التبويبات -->
+            <div class="tab-content" id="criteriaTabContent">
+                <!-- تبويب الأثر المتوقع -->
+                <div class="tab-pane fade show active" id="impact" role="tabpanel">
+                    <div class="criteria-item">
+                        <h5>الأثر المتوقع من الفكرة <span class="weight-badge">الوزن: 40%</span></h5>
+
+                        <div class="subcriteria-section">
+                            <!-- معيار فرعي 1 -->
+                            <div class="subcriteria-item">
+                                <div>
+                                    <strong>مشروعية الفكرة والتوافق مع رؤية خطة الفجيرة 2026</strong>
+                                    <span class="weight-badge ms-2">40%</span>
+                                </div>
+                                <div class="manual-input-group">
+                                    <input type="range" name="impact_vision" class="form-range score-slider"
+                                           min="0" max="100" value="70" id="impact_vision_slider">
+                                    <span class="score-display" id="impact_vision_value">70</span>
+                                </div>
+                            </div>
+
+                            <!-- معيار فرعي 2 -->
+                            <div class="subcriteria-item">
+                                <div>
+                                    <strong>تحقيق الأهداف الإستراتيجية للجهة الحكومية</strong>
+                                    <span class="weight-badge ms-2">40%</span>
+                                </div>
+                                <div class="manual-input-group">
+                                    <input type="range" name="impact_goals" class="form-range score-slider"
+                                           min="0" max="100" value="70" id="impact_goals_slider">
+                                    <span class="score-display" id="impact_goals_value">70</span>
+                                </div>
+                            </div>
+
+                            <!-- معيار فرعي 3 -->
+                            <div class="subcriteria-item">
+                                <div>
+                                    <strong>معالجة التحديات التي تواجه المتعاملين بشكل جذري</strong>
+                                    <span class="weight-badge ms-2">20%</span>
+                                </div>
+                                <div class="manual-input-group">
+                                    <input type="range" name="impact_challenges" class="form-range score-slider"
+                                           min="0" max="100" value="70" id="impact_challenges_slider">
+                                    <span class="score-display" id="impact_challenges_value">70</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <label for="impact_feedback" class="form-label">ملاحظات على الأثر المتوقع</label>
+                            <textarea name="impact_feedback" id="impact_feedback" class="form-control" rows="3"
+                                      placeholder="أضف ملاحظاتك وتوصياتك...">{{ form.impact_feedback.value|default:"" }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تبويب القابلية والنطاق -->
+                <div class="tab-pane fade" id="feasibility" role="tabpanel">
+                    <div class="criteria-item">
+                        <h5>قابلية ونطاق تطبيق الفكرة <span class="weight-badge">الوزن: 30%</span></h5>
+
+                        <div class="subcriteria-section">
+                            <!-- معيار فرعي 1 -->
+                            <div class="subcriteria-item">
+                                <div>
+                                    <strong>توفر الموارد (المالية، البشرية، التقنية) اللازمة</strong>
+                                    <span class="weight-badge ms-2">40%</span>
+                                </div>
+                                <div class="manual-input-group">
+                                    <input type="range" name="feasibility_resources" class="form-range score-slider"
+                                           min="0" max="100" value="70" id="feasibility_resources_slider">
+                                    <span class="score-display" id="feasibility_resources_value">70</span>
+                                </div>
+                            </div>
+
+                            <!-- معيار فرعي 2 -->
+                            <div class="subcriteria-item">
+                                <div>
+                                    <strong>قابلية التطبيق على أنشطة أو مجالات عمل أخرى</strong>
+                                    <span class="weight-badge ms-2">20%</span>
+                                </div>
+                                <div class="manual-input-group">
+                                    <input type="range" name="feasibility_scalability" class="form-range score-slider"
+                                           min="0" max="100" value="70" id="feasibility_scalability_slider">
+                                    <span class="score-display" id="feasibility_scalability_value">70</span>
+                                </div>
+                            </div>
+
+                            <!-- معيار فرعي 3 -->
+                            <div class="subcriteria-item">
+                                <div>
+                                    <strong>سرعة تطبيق الفكرة</strong>
+                                    <span class="weight-badge ms-2">40%</span>
+                                </div>
+                                <div class="manual-input-group">
+                                    <input type="range" name="feasibility_speed" class="form-range score-slider"
+                                           min="0" max="100" value="70" id="feasibility_speed_slider">
+                                    <span class="score-display" id="feasibility_speed_value">70</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <label for="feasibility_feedback" class="form-label">ملاحظات على القابلية والنطاق</label>
+                            <textarea name="feasibility_feedback" id="feasibility_feedback" class="form-control" rows="3"
+                                      placeholder="أضف ملاحظاتك وتوصياتك...">{{ form.feasibility_feedback.value|default:"" }}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تبويب الابتكار -->
+                <div class="tab-pane fade" id="innovation" role="tabpanel">
+                    <div class="criteria-item">
+                        <h5>الابتكار في الفكرة <span class="weight-badge">الوزن: 30%</span></h5>
+
+                        <div class="subcriteria-section">
+                            <!-- معيار فرعي 1 -->
+                            <div class="subcriteria-item">
+                                <div>
+                                    <strong>الفكرة جديدة كلياً واستثنائية</strong>
+                                    <span class="weight-badge ms-2">30%</span>
+                                </div>
+                                <div class="manual-input-group">
+                                    <input type="range" name="innovation_novelty" class="form-range score-slider"
+                                           min="0" max="100" value="70" id="innovation_novelty_slider">
+                                    <span class="score-display" id="innovation_novelty_value">70</span>
+                                </div>
+                            </div>
+
+                            <!-- معيار فرعي 2 -->
+                            <div class="subcriteria-item">
+                                <div>
+                                    <strong>استمرارية تطبيق الفكرة</strong>
+                                    <span class="weight-badge ms-2">30%</span>
+                                </div>
+                                <div class="manual-input-group">
+                                    <input type="range" name="innovation_sustainability" class="form-range score-slider"
+                                           min="0" max="100" value="70" id="innovation_sustainability_slider">
+                                    <span class="score-display" id="innovation_sustainability_value">70</span>
+                                </div>
+                            </div>
+
+                            <!-- معيار فرعي 3 -->
+                            <div class="subcriteria-item">
+                                <div>
+                                    <strong>إحداث تغيير جذري في طبيعة عمل الجهة</strong>
+                                    <span class="weight-badge ms-2">40%</span>
+                                </div>
+                                <div class="manual-input-group">
+                                    <input type="range" name="innovation_transformation" class="form-range score-slider"
+                                           min="0" max="100" value="70" id="innovation_transformation_slider">
+                                    <span class="score-display" id="innovation_transformation_value">70</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-3">
+                            <label for="innovation_feedback" class="form-label">ملاحظات على الابتكار</label>
+                            <textarea name="innovation_feedback" id="innovation_feedback" class="form-control" rows="3"
+                                      placeholder="أضف ملاحظاتك وتوصياتك...">{{ form.innovation_feedback.value|default:"" }}</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- القرار والملاحظات العامة -->
+            <div class="criteria-item mt-4">
+                <h5 class="mb-3">القرار النهائي والتوصيات</h5>
+
+                <div class="mb-3">
+                    <label class="form-label">حالة الفكرة</label>
+                    <div>
+                        {% for value, label in form.status.field.choices %}
+                        <div class="form-check form-check-inline">
+                            <input class="form-check-input" type="radio" name="status"
+                                   id="status_{{ value }}" value="{{ value }}"
+                                   {% if form.status.value == value or value == 'under_review' %}checked{% endif %}>
+                            <label class="form-check-label" for="status_{{ value }}">
+                                {{ label }}
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="overall_feedback" class="form-label">الملاحظات والتوصيات العامة</label>
+                    <textarea name="overall_feedback" id="overall_feedback" class="form-control" rows="4"
+                              placeholder="قدم ملاحظات بناءة وتوصيات لتحسين الفكرة...">{{ form.feedback.value|default:"" }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- عرض النتيجة الكلية -->
+        <div class="total-score-section">
+            <h4>النتيجة الكلية للتقييم اليدوي</h4>
+            <div class="total-score-value" id="manual-total-score">70</div>
+            <p class="mb-0">من 100</p>
+            <div class="mt-3">
+                <span class="score-badge score-good" id="score-category">جيد</span>
+            </div>
+        </div>
+
+        <!-- مقارنة النتائج -->
+        {% if latest_ai_evaluation %}
+        <div class="evaluation-card mt-4">
+            <h5 class="mb-3"><i class="fas fa-balance-scale"></i> مقارنة النتائج</h5>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>نوع التقييم</th>
+                        <th>الأثر المتوقع</th>
+                        <th>القابلية والنطاق</th>
+                        <th>الابتكار</th>
+                        <th>النتيجة الكلية</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><i class="fas fa-robot"></i> الذكاء الاصطناعي</td>
+                        <td>{{ latest_ai_evaluation.impact_score|floatformat:1 }}%</td>
+                        <td>{{ latest_ai_evaluation.feasibility_score|floatformat:1 }}%</td>
+                        <td>{{ latest_ai_evaluation.innovation_score|floatformat:1 }}%</td>
+                        <td><strong>{{ latest_ai_evaluation.total_score|floatformat:1 }}%</strong></td>
+                    </tr>
+                    <tr>
+                        <td><i class="fas fa-user"></i> التقييم اليدوي</td>
+                        <td id="compare-impact">70%</td>
+                        <td id="compare-feasibility">70%</td>
+                        <td id="compare-innovation">70%</td>
+                        <td><strong id="compare-total">70%</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+
+        <!-- أزرار الإجراءات -->
+        <div class="d-flex justify-content-between mt-4">
+            <a href="{% url 'ideas:detail' idea.id %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> رجوع
+            </a>
+            <div>
+                <button type="button" class="btn btn-info" onclick="previewEvaluation()">
+                    <i class="fas fa-eye"></i> معاينة
+                </button>
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-save"></i> حفظ التقييم النهائي
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Modal المعاينة -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">معاينة التقييم النهائي</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="preview-content">
+                <!-- سيتم ملؤه بواسطة JavaScript -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إغلاق</button>
+                <button type="button" class="btn btn-primary" onclick="submitEvaluation()">
+                    <i class="fas fa-save"></i> تأكيد وحفظ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// تحديث قيم المنزلقات
+document.querySelectorAll('.score-slider').forEach(slider => {
+    const displayId = slider.id.replace('_slider', '_value');
+    const display = document.getElementById(displayId);
+
+    slider.addEventListener('input', function() {
+        display.textContent = this.value;
+        calculateTotalScore();
+    });
+});
+
+// حساب النتيجة الكلية
+function calculateTotalScore() {
+    // الأثر المتوقع (40% من الإجمالي)
+    const impactVision = parseInt(document.getElementById('impact_vision_slider').value);
+    const impactGoals = parseInt(document.getElementById('impact_goals_slider').value);
+    const impactChallenges = parseInt(document.getElementById('impact_challenges_slider').value);
+    const impactScore = (impactVision * 0.4 + impactGoals * 0.4 + impactChallenges * 0.2);
+
+    // القابلية والنطاق (30% من الإجمالي)
+    const feasibilityResources = parseInt(document.getElementById('feasibility_resources_slider').value);
+    const feasibilityScalability = parseInt(document.getElementById('feasibility_scalability_slider').value);
+    const feasibilitySpeed = parseInt(document.getElementById('feasibility_speed_slider').value);
+    const feasibilityScore = (feasibilityResources * 0.4 + feasibilityScalability * 0.2 + feasibilitySpeed * 0.4);
+
+    // الابتكار (30% من الإجمالي)
+    const innovationNovelty = parseInt(document.getElementById('innovation_novelty_slider').value);
+    const innovationSustainability = parseInt(document.getElementById('innovation_sustainability_slider').value);
+    const innovationTransformation = parseInt(document.getElementById('innovation_transformation_slider').value);
+    const innovationScore = (innovationNovelty * 0.3 + innovationSustainability * 0.3 + innovationTransformation * 0.4);
+
+    // النتيجة الكلية
+    const totalScore = Math.round(impactScore * 0.4 + feasibilityScore * 0.3 + innovationScore * 0.3);
+
+    // تحديث العرض
+    document.getElementById('manual-total-score').textContent = totalScore;
+
+    // تحديث المقارنة
+    document.getElementById('compare-impact').textContent = impactScore.toFixed(1) + '%';
+    document.getElementById('compare-feasibility').textContent = feasibilityScore.toFixed(1) + '%';
+    document.getElementById('compare-innovation').textContent = innovationScore.toFixed(1) + '%';
+    document.getElementById('compare-total').textContent = totalScore + '%';
+
+    // تحديث التصنيف
+    const categoryBadge = document.getElementById('score-category');
+    if (totalScore >= 80) {
+        categoryBadge.className = 'score-badge score-excellent';
+        categoryBadge.textContent = 'ممتاز';
+    } else if (totalScore >= 60) {
+        categoryBadge.className = 'score-badge score-good';
+        categoryBadge.textContent = 'جيد';
+    } else if (totalScore >= 40) {
+        categoryBadge.className = 'score-badge score-average';
+        categoryBadge.textContent = 'مقبول';
+    } else {
+        categoryBadge.className = 'score-badge score-poor';
+        categoryBadge.textContent = 'يحتاج تحسين';
+    }
+}
+
+// معاينة التقييم
+function previewEvaluation() {
+    const totalScore = document.getElementById('manual-total-score').textContent;
+    const status = document.querySelector('input[name="status"]:checked').nextElementSibling.textContent;
+    const feedback = document.getElementById('overall_feedback').value;
+
+    const previewContent = `
+        <div class="text-center mb-4">
+            <h3>النتيجة الكلية: <span class="text-primary">${totalScore}%</span></h3>
+            <p>الحالة المقترحة: <strong>${status}</strong></p>
+        </div>
+        <div class="mb-3">
+            <h5>الملاحظات العامة:</h5>
+            <p>${feedback || 'لا توجد ملاحظات'}</p>
+        </div>
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> سيتم حفظ هذا التقييم في قاعدة البيانات وإرسال إشعار لصاحب الفكرة.
+        </div>
+    `;
+
+    document.getElementById('preview-content').innerHTML = previewContent;
+    new bootstrap.Modal(document.getElementById('previewModal')).show();
+}
+
+// إرسال التقييم
+function submitEvaluation() {
+    document.getElementById('manualEvaluationForm').submit();
+}
+
+// تهيئة الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    calculateTotalScore();
+
+    // إذا كانت هناك قيم سابقة في النموذج، حدثها
+    {% if form.is_bound %}
+    // تحديث القيم من النموذج المحفوظ
+    {% endif %}
+});
+</script>
+{% endblock %}

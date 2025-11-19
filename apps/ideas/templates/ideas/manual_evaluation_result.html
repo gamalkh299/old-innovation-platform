@@ -1,0 +1,543 @@
+<!-- templates/ideas/manual_evaluation_result.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}نتائج التقييم اليدوي - {{ idea.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .result-header {
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        color: white;
+        padding: 60px 0;
+        margin-bottom: 40px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .result-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 50%;
+        height: 200%;
+        background: rgba(255,255,255,0.1);
+        transform: rotate(45deg);
+    }
+
+    .score-circle {
+        width: 200px;
+        height: 200px;
+        margin: 0 auto;
+        position: relative;
+        background: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    }
+
+    .score-number {
+        font-size: 3.5rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .score-label {
+        position: absolute;
+        bottom: -30px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: white;
+        padding: 5px 20px;
+        border-radius: 20px;
+        font-weight: 600;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+
+    .criteria-card {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 30px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+    }
+
+    .criteria-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .progress-custom {
+        height: 30px;
+        border-radius: 15px;
+        background: #f0f0f0;
+        overflow: hidden;
+        margin-bottom: 10px;
+    }
+
+    .progress-bar-custom {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        transition: width 1s ease;
+    }
+
+    .subcriteria-item {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        border-left: 4px solid #28a745;
+    }
+
+    .comparison-section {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+    }
+
+    .comparison-table {
+        background: white;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .comparison-table th {
+        background: #f8f9fa;
+        padding: 15px;
+        font-weight: 600;
+    }
+
+    .comparison-table td {
+        padding: 12px 15px;
+    }
+
+    .difference-badge {
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+
+    .difference-positive {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .difference-negative {
+        background: #f8d7da;
+        color: #721c24;
+    }
+
+    .difference-neutral {
+        background: #e2e3e5;
+        color: #383d41;
+    }
+
+    .feedback-card {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border-left: 4px solid #007bff;
+    }
+
+    .evaluation-meta {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .action-buttons {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        margin-top: 30px;
+    }
+
+    .score-excellent { color: #155724; }
+    .score-good { color: #856404; }
+    .score-average { color: #d63031; }
+    .score-poor { color: #721c24; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-header">
+    <div class="container text-center">
+        <h1 class="mb-4">
+            <i class="fas fa-user-check"></i> نتائج التقييم اليدوي النهائي
+        </h1>
+        <h3 class="mb-4">{{ idea.title }}</h3>
+
+        <div class="score-circle">
+            <div>
+                <div class="score-number">{{ evaluation.total_score|floatformat:1 }}</div>
+                <small>من 100</small>
+            </div>
+            <span class="score-label
+                {% if evaluation.total_score >= 80 %}score-excellent
+                {% elif evaluation.total_score >= 60 %}score-good
+                {% elif evaluation.total_score >= 40 %}score-average
+                {% else %}score-poor{% endif %}">
+                {{ evaluation.get_score_category }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- معلومات التقييم -->
+    <div class="evaluation-meta">
+        <div class="row">
+            <div class="col-md-3">
+                <small class="text-muted">المقيّم:</small>
+                <strong class="d-block">{{ evaluation.evaluator.get_full_name|default:evaluation.evaluator.username }}</strong>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">التاريخ:</small>
+                <strong class="d-block">{{ evaluation.created_at|date:"j F Y - g:i A" }}</strong>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">نوع التقييم:</small>
+                <strong class="d-block">{{ evaluation.get_evaluation_type_display }}</strong>
+            </div>
+            <div class="col-md-3">
+                <small class="text-muted">الحالة المقترحة:</small>
+                <strong class="d-block">
+                    <span class="badge bg-{% if evaluation.status == 'approved' %}success{% elif evaluation.status == 'rejected' %}danger{% else %}warning{% endif %}">
+                        {{ evaluation.get_status_display }}
+                    </span>
+                </strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- الملاحظات العامة -->
+    {% if evaluation.overall_feedback %}
+    <div class="feedback-card">
+        <h5 class="mb-3">
+            <i class="fas fa-comment-alt"></i> الملاحظات والتوصيات العامة
+        </h5>
+        <p>{{ evaluation.overall_feedback|linebreaks }}</p>
+    </div>
+    {% endif %}
+
+    <!-- تفاصيل المعايير -->
+    <div class="row">
+        <!-- الأثر المتوقع -->
+        <div class="col-lg-4 mb-4">
+            <div class="criteria-card">
+                <h5 class="criteria-title text-primary">
+                    <i class="fas fa-chart-line"></i> الأثر المتوقع
+                    <span class="float-end">40%</span>
+                </h5>
+
+                <div class="progress-custom">
+                    <div class="progress-bar-custom bg-primary"
+                         style="width: {{ evaluation.impact_score }}%">
+                        {{ evaluation.impact_score|floatformat:1 }}%
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>مشروعية الفكرة والتوافق مع الرؤية</small>
+                            <span class="badge bg-primary">40%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ evaluation.impact_vision_score|floatformat:1 }}%</strong>
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: {{ evaluation.impact_vision_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>تحقيق الأهداف الإستراتيجية</small>
+                            <span class="badge bg-primary">40%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ evaluation.impact_goals_score|floatformat:1 }}%</strong>
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: {{ evaluation.impact_goals_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>معالجة التحديات</small>
+                            <span class="badge bg-primary">20%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ evaluation.impact_challenges_score|floatformat:1 }}%</strong>
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-primary" style="width: {{ evaluation.impact_challenges_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if evaluation.impact_feedback %}
+                <div class="alert alert-info mt-3">
+                    <small>{{ evaluation.impact_feedback }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- القابلية والنطاق -->
+        <div class="col-lg-4 mb-4">
+            <div class="criteria-card">
+                <h5 class="criteria-title text-success">
+                    <i class="fas fa-cogs"></i> القابلية والنطاق
+                    <span class="float-end">30%</span>
+                </h5>
+
+                <div class="progress-custom">
+                    <div class="progress-bar-custom bg-success"
+                         style="width: {{ evaluation.feasibility_score }}%">
+                        {{ evaluation.feasibility_score|floatformat:1 }}%
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>توفر الموارد</small>
+                            <span class="badge bg-success">40%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ evaluation.feasibility_resources_score|floatformat:1 }}%</strong>
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-success" style="width: {{ evaluation.feasibility_resources_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>قابلية التطبيق</small>
+                            <span class="badge bg-success">20%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ evaluation.feasibility_scalability_score|floatformat:1 }}%</strong>
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-success" style="width: {{ evaluation.feasibility_scalability_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>سرعة التطبيق</small>
+                            <span class="badge bg-success">40%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ evaluation.feasibility_speed_score|floatformat:1 }}%</strong>
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-success" style="width: {{ evaluation.feasibility_speed_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if evaluation.feasibility_feedback %}
+                <div class="alert alert-success mt-3">
+                    <small>{{ evaluation.feasibility_feedback }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- الابتكار -->
+        <div class="col-lg-4 mb-4">
+            <div class="criteria-card">
+                <h5 class="criteria-title text-warning">
+                    <i class="fas fa-lightbulb"></i> الابتكار
+                    <span class="float-end">30%</span>
+                </h5>
+
+                <div class="progress-custom">
+                    <div class="progress-bar-custom bg-warning"
+                         style="width: {{ evaluation.innovation_score }}%">
+                        {{ evaluation.innovation_score|floatformat:1 }}%
+                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>الجدة والاستثنائية</small>
+                            <span class="badge bg-warning text-dark">30%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ evaluation.innovation_novelty_score|floatformat:1 }}%</strong>
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-warning" style="width: {{ evaluation.innovation_novelty_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>استمرارية التطبيق</small>
+                            <span class="badge bg-warning text-dark">30%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ evaluation.innovation_sustainability_score|floatformat:1 }}%</strong>
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-warning" style="width: {{ evaluation.innovation_sustainability_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="subcriteria-item">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small>التغيير الجذري</small>
+                            <span class="badge bg-warning text-dark">40%</span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>{{ evaluation.innovation_transformation_score|floatformat:1 }}%</strong>
+                            <div class="progress" style="width: 100px; height: 8px;">
+                                <div class="progress-bar bg-warning" style="width: {{ evaluation.innovation_transformation_score }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% if evaluation.innovation_feedback %}
+                <div class="alert alert-warning mt-3">
+                    <small>{{ evaluation.innovation_feedback }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- المقارنة مع تقييم AI -->
+    {% if comparison and ai_evaluation %}
+    <div class="comparison-section">
+        <h4 class="mb-4 text-center">
+            <i class="fas fa-balance-scale"></i> مقارنة مع تقييم الذكاء الاصطناعي
+        </h4>
+
+        <table class="table comparison-table">
+            <thead>
+                <tr>
+                    <th>المعيار</th>
+                    <th><i class="fas fa-robot"></i> تقييم AI</th>
+                    <th><i class="fas fa-user"></i> التقييم اليدوي</th>
+                    <th>الفرق</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>النتيجة الإجمالية</strong></td>
+                    <td>{{ ai_evaluation.total_score|floatformat:1 }}%</td>
+                    <td>{{ evaluation.total_score|floatformat:1 }}%</td>
+                    <td>
+                        {% with diff=comparison.total_difference %}
+                        <span class="difference-badge {% if diff > 0 %}difference-positive{% elif diff < 0 %}difference-negative{% else %}difference-neutral{% endif %}">
+                            {% if diff > 0 %}+{% endif %}{{ diff|floatformat:1 }}%
+                        </span>
+                        {% endwith %}
+                    </td>
+                </tr>
+                <tr>
+                    <td>الأثر المتوقع</td>
+                    <td>{{ ai_evaluation.impact_score|floatformat:1 }}%</td>
+                    <td>{{ evaluation.impact_score|floatformat:1 }}%</td>
+                    <td>
+                        {% with diff=comparison.impact_difference %}
+                        <span class="difference-badge {% if diff > 0 %}difference-positive{% elif diff < 0 %}difference-negative{% else %}difference-neutral{% endif %}">
+                            {% if diff > 0 %}+{% endif %}{{ diff|floatformat:1 }}%
+                        </span>
+                        {% endwith %}
+                    </td>
+                </tr>
+                <tr>
+                    <td>القابلية والنطاق</td>
+                    <td>{{ ai_evaluation.feasibility_score|floatformat:1 }}%</td>
+                    <td>{{ evaluation.feasibility_score|floatformat:1 }}%</td>
+                    <td>
+                        {% with diff=comparison.feasibility_difference %}
+                        <span class="difference-badge {% if diff > 0 %}difference-positive{% elif diff < 0 %}difference-negative{% else %}difference-neutral{% endif %}">
+                            {% if diff > 0 %}+{% endif %}{{ diff|floatformat:1 }}%
+                        </span>
+                        {% endwith %}
+                    </td>
+                </tr>
+                <tr>
+                    <td>الابتكار</td>
+                    <td>{{ ai_evaluation.innovation_score|floatformat:1 }}%</td>
+                    <td>{{ evaluation.innovation_score|floatformat:1 }}%</td>
+                    <td>
+                        {% with diff=comparison.innovation_difference %}
+                        <span class="difference-badge {% if diff > 0 %}difference-positive{% elif diff < 0 %}difference-negative{% else %}difference-neutral{% endif %}">
+                            {% if diff > 0 %}+{% endif %}{{ diff|floatformat:1 }}%
+                        </span>
+                        {% endwith %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        {% if ai_evaluation.recommendations %}
+        <div class="alert alert-info mt-3">
+            <h6><i class="fas fa-robot"></i> توصيات الذكاء الاصطناعي:</h6>
+            <p class="mb-0">{{ ai_evaluation.recommendations|truncatewords:50 }}</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- أزرار الإجراءات -->
+    <div class="action-buttons text-center">
+        <a href="{% url 'ideas:detail' idea.id %}" class="btn btn-primary btn-lg me-2">
+            <i class="fas fa-arrow-right"></i> العودة للفكرة
+        </a>
+        <a href="{% url 'ideas:evaluation_history' idea.id %}" class="btn btn-info btn-lg me-2">
+            <i class="fas fa-history"></i> سجل التقييمات
+        </a>
+        <button onclick="window.print()" class="btn btn-secondary btn-lg me-2">
+            <i class="fas fa-print"></i> طباعة
+        </button>
+        <a href="{% url 'ideas:evaluate' idea.id %}" class="btn btn-success btn-lg">
+            <i class="fas fa-redo"></i> تقييم جديد
+        </a>
+    </div>
+</div>
+
+<script>
+// تأثير الأرقام المتحركة
+document.addEventListener('DOMContentLoaded', function() {
+    const progressBars = document.querySelectorAll('.progress-bar-custom');
+    progressBars.forEach(bar => {
+        const width = bar.style.width;
+        bar.style.width = '0%';
+        setTimeout(() => {
+            bar.style.width = width;
+        }, 100);
+    });
+});
+</script>
+{% endblock %}

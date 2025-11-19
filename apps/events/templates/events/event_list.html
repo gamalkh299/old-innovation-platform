@@ -1,0 +1,672 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}الفعاليات والمسابقات - منصة الابتكار{% endblock %}
+
+{% block extra_css %}
+<style>
+    .event-filters {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 30px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .event-card {
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+        height: 100%;
+    }
+
+    .event-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 25px rgba(0,0,0,0.15);
+    }
+
+    .event-banner {
+        height: 200px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .event-banner img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .event-banner.no-image {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .event-banner.workshop {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
+
+    .event-banner.seminar {
+        background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+    }
+
+    .event-banner.hackathon {
+        background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    }
+
+    .event-banner.competition {
+        background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+    }
+
+    .event-banner.training {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
+
+    .event-type-badge {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        background: rgba(255,255,255,0.9);
+        color: #333;
+    }
+
+    .event-date {
+        position: absolute;
+        bottom: 15px;
+        left: 15px;
+        background: rgba(255,255,255,0.9);
+        padding: 8px 15px;
+        border-radius: 8px;
+        font-weight: bold;
+    }
+
+    .participants-count {
+        background: #f8f9fa;
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 14px;
+    }
+
+    .filter-btn {
+        margin: 5px;
+        border-radius: 20px;
+        padding: 8px 20px;
+    }
+
+    .stats-card {
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+
+    .stats-card i {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+
+    .create-event-btn {
+        position: fixed;
+        bottom: 30px;
+        left: 30px;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+        font-size: 24px;
+        z-index: 1000;
+        transition: all 0.3s ease;
+    }
+
+    .create-event-btn:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 30px rgba(102, 126, 234, 0.6);
+    }
+
+    .event-status-badge {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 11px;
+        font-weight: bold;
+        background: rgba(40, 167, 69, 0.9);
+        color: white;
+    }
+
+    .event-status-badge.ongoing {
+        background: rgba(0, 123, 255, 0.9);
+    }
+
+    .event-status-badge.ended {
+        background: rgba(108, 117, 125, 0.9);
+    }
+
+    .event-status-badge.full {
+        background: rgba(220, 53, 69, 0.9);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: #f8f9fa;
+        border-radius: 15px;
+        margin: 20px 0;
+    }
+
+    .empty-state i {
+        font-size: 4rem;
+        color: #dee2e6;
+        margin-bottom: 20px;
+    }
+
+    .pagination {
+        justify-content: center;
+        margin-top: 30px;
+    }
+
+    .progress-seats {
+        height: 4px;
+        margin-top: 5px;
+        border-radius: 2px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-4">
+                        <i class="fas fa-calendar-alt text-primary"></i>
+                        الفعاليات والمسابقات
+                    </h1>
+                    <p class="lead text-muted">اكتشف وشارك في الفعاليات والمسابقات المختلفة</p>
+                </div>
+                <div>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'events:create' %}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-plus-circle"></i> إنشاء فعالية
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stats-card">
+                <i class="fas fa-calendar-check text-success"></i>
+                <h3>{{ upcoming_events.count|default:0 }}</h3>
+                <p class="text-muted mb-0">فعالية قادمة</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stats-card">
+                <i class="fas fa-play-circle text-primary"></i>
+                <h3>{{ ongoing_events.count|default:0 }}</h3>
+                <p class="text-muted mb-0">فعالية جارية</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stats-card">
+                <i class="fas fa-trophy text-warning"></i>
+                <h3>{{ active_competitions.count|default:0 }}</h3>
+                <p class="text-muted mb-0">مسابقة نشطة</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stats-card">
+                <i class="fas fa-users text-info"></i>
+                <h3>{{ total_participants|default:0 }}</h3>
+                <p class="text-muted mb-0">إجمالي المشاركين</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="event-filters">
+        <form method="GET" action="{% url 'events:filter' %}" id="filterForm">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h5 class="mb-3">تصفية الفعاليات</h5>
+                    <div class="btn-group flex-wrap" role="group">
+                        <button type="button" class="btn btn-outline-primary filter-btn {% if not request.GET.type %}active{% endif %}" data-type="">
+                            <i class="fas fa-border-all"></i> الكل
+                        </button>
+                        <button type="button" class="btn btn-outline-primary filter-btn {% if request.GET.type == 'competition' %}active{% endif %}" data-type="competition">
+                            <i class="fas fa-trophy"></i> مسابقات
+                        </button>
+                        <button type="button" class="btn btn-outline-primary filter-btn {% if request.GET.type == 'workshop' %}active{% endif %}" data-type="workshop">
+                            <i class="fas fa-chalkboard-teacher"></i> ورش عمل
+                        </button>
+                        <button type="button" class="btn btn-outline-primary filter-btn {% if request.GET.type == 'seminar' %}active{% endif %}" data-type="seminar">
+                            <i class="fas fa-microphone"></i> ندوات
+                        </button>
+                        <button type="button" class="btn btn-outline-primary filter-btn {% if request.GET.type == 'hackathon' %}active{% endif %}" data-type="hackathon">
+                            <i class="fas fa-code"></i> هاكاثون
+                        </button>
+                        <button type="button" class="btn btn-outline-primary filter-btn {% if request.GET.type == 'training' %}active{% endif %}" data-type="training">
+                            <i class="fas fa-graduation-cap"></i> تدريب
+                        </button>
+                    </div>
+                    <input type="hidden" name="type" id="eventTypeFilter" value="{{ request.GET.type }}">
+                </div>
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <input type="text" class="form-control" name="q" placeholder="البحث في الفعاليات..." value="{{ request.GET.q }}">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-tabs mb-4" role="tablist">
+        <li class="nav-item">
+            <a class="nav-link {% if tab == 'upcoming' or not tab %}active{% endif %}" data-bs-toggle="tab" href="#upcoming">
+                <i class="fas fa-clock"></i> القادمة
+                {% if upcoming_events.count > 0 %}
+                    <span class="badge bg-success ms-1">{{ upcoming_events.count }}</span>
+                {% endif %}
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if tab == 'ongoing' %}active{% endif %}" data-bs-toggle="tab" href="#ongoing">
+                <i class="fas fa-play-circle"></i> الجارية
+                {% if ongoing_events.count > 0 %}
+                    <span class="badge bg-primary ms-1">{{ ongoing_events.count }}</span>
+                {% endif %}
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {% if tab == 'past' %}active{% endif %}" data-bs-toggle="tab" href="#past">
+                <i class="fas fa-history"></i> السابقة
+                {% if past_events.count > 0 %}
+                    <span class="badge bg-secondary ms-1">{{ past_events.count }}</span>
+                {% endif %}
+            </a>
+        </li>
+        {% if user.is_authenticated %}
+            <li class="nav-item">
+                <a class="nav-link" href="{% url 'events:my_events' %}">
+                    <i class="fas fa-user"></i> فعالياتي
+                    {% if my_events_count > 0 %}
+                        <span class="badge bg-info ms-1">{{ my_events_count }}</span>
+                    {% endif %}
+                </a>
+            </li>
+        {% endif %}
+        <li class="nav-item ms-auto">
+            <a class="nav-link" href="{% url 'events:calendar' %}">
+                <i class="fas fa-calendar"></i> عرض التقويم
+            </a>
+        </li>
+    </ul>
+
+    <!-- Events Grid -->
+    <div class="tab-content">
+        <!-- Upcoming Events Tab -->
+        <div class="tab-pane fade {% if tab == 'upcoming' or not tab %}show active{% endif %}" id="upcoming">
+            <div class="row">
+                {% for event in upcoming_events %}
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card event-card">
+                            <div class="event-banner {{ event.event_type }} {% if not event.banner %}no-image{% endif %}">
+                                {% if event.banner %}
+                                    <img src="{{ event.banner.url }}" alt="{{ event.title }}">
+                                {% else %}
+                                    <h2 class="text-white">
+                                        {% if event.event_type == 'workshop' %}
+                                            <i class="fas fa-chalkboard-teacher fa-3x"></i>
+                                        {% elif event.event_type == 'seminar' %}
+                                            <i class="fas fa-microphone fa-3x"></i>
+                                        {% elif event.event_type == 'hackathon' %}
+                                            <i class="fas fa-code fa-3x"></i>
+                                        {% elif event.event_type == 'competition' %}
+                                            <i class="fas fa-trophy fa-3x"></i>
+                                        {% elif event.event_type == 'training' %}
+                                            <i class="fas fa-graduation-cap fa-3x"></i>
+                                        {% else %}
+                                            <i class="fas fa-users fa-3x"></i>
+                                        {% endif %}
+                                    </h2>
+                                {% endif %}
+
+                                <span class="event-type-badge">
+                                    <i class="fas fa-{{ event.event_type|default:'calendar' }}"></i>
+                                    {{ event.get_event_type_display }}
+                                </span>
+
+                                {% if event.is_full %}
+                                    <span class="event-status-badge full">ممتلئ</span>
+                                {% elif event.is_upcoming %}
+                                    <span class="event-status-badge">قادمة</span>
+                                {% endif %}
+
+                                <div class="event-date">
+                                    <i class="far fa-calendar"></i>
+                                    {{ event.start_date|date:"j F Y" }}
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">{{ event.title|truncatechars:50 }}</h5>
+                                <p class="card-text text-muted">
+                                    {{ event.description|truncatechars:100 }}
+                                </p>
+
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="participants-count">
+                                        <i class="fas fa-users"></i>
+                                        {{ event.participant_count }}/{{ event.max_participants|default:"∞" }}
+                                    </span>
+                                    <span class="text-muted small">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                        {{ event.location|truncatechars:20 }}
+                                    </span>
+                                </div>
+
+                                {% if event.max_participants %}
+                                    {% with progress=event.completion_percentage %}
+                                    <div class="progress progress-seats">
+                                        <div class="progress-bar {% if progress >= 90 %}bg-danger{% elif progress >= 70 %}bg-warning{% else %}bg-success{% endif %}"
+                                             style="width: {{ progress }}%"></div>
+                                    </div>
+                                    {% endwith %}
+                                {% endif %}
+
+                                <div class="d-grid gap-2 mt-3">
+                                    <a href="{% url 'events:detail' event.id %}" class="btn btn-primary">
+                                        <i class="fas fa-info-circle"></i> التفاصيل
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12">
+                        <div class="empty-state">
+                            <i class="fas fa-calendar-times"></i>
+                            <h3>لا توجد فعاليات قادمة</h3>
+                            <p class="text-muted">لا توجد فعاليات مجدولة حالياً. تحقق لاحقاً أو أنشئ فعالية جديدة!</p>
+                            {% if user.is_authenticated %}
+                                <a href="{% url 'events:create' %}" class="btn btn-primary mt-3">
+                                    <i class="fas fa-plus"></i> إنشاء فعالية
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination for upcoming events -->
+            {% if upcoming_events.has_other_pages %}
+                <nav aria-label="Page navigation">
+                    <ul class="pagination">
+                        {% if upcoming_events.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ upcoming_events.previous_page_number }}">
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% for num in upcoming_events.paginator.page_range %}
+                            {% if upcoming_events.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% elif num > upcoming_events.number|add:'-3' and num < upcoming_events.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ num }}">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if upcoming_events.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ upcoming_events.next_page_number }}">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+
+        <!-- Ongoing Events Tab -->
+        <div class="tab-pane fade {% if tab == 'ongoing' %}show active{% endif %}" id="ongoing">
+            <div class="row">
+                {% for event in ongoing_events %}
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card event-card">
+                            <div class="event-banner {{ event.event_type }} {% if not event.banner %}no-image{% endif %}">
+                                {% if event.banner %}
+                                    <img src="{{ event.banner.url }}" alt="{{ event.title }}">
+                                {% else %}
+                                    <h2 class="text-white">
+                                        <i class="fas fa-play-circle fa-3x"></i>
+                                    </h2>
+                                {% endif %}
+
+                                <span class="event-type-badge">
+                                    <i class="fas fa-{{ event.event_type|default:'calendar' }}"></i>
+                                    {{ event.get_event_type_display }}
+                                </span>
+
+                                <span class="event-status-badge ongoing">جارية الآن</span>
+
+                                <div class="event-date">
+                                    <i class="far fa-clock"></i>
+                                    حتى {{ event.end_date|date:"j F" }}
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">{{ event.title|truncatechars:50 }}</h5>
+                                <p class="card-text text-muted">
+                                    {{ event.description|truncatechars:100 }}
+                                </p>
+
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="participants-count">
+                                        <i class="fas fa-users"></i>
+                                        {{ event.participant_count }} مشارك
+                                    </span>
+                                    <span class="text-muted small">
+                                        <i class="fas fa-map-marker-alt"></i>
+                                        {{ event.location|truncatechars:20 }}
+                                    </span>
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <a href="{% url 'events:detail' event.id %}" class="btn btn-primary">
+                                        <i class="fas fa-sign-in-alt"></i> انضم الآن
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12">
+                        <div class="empty-state">
+                            <i class="fas fa-pause-circle"></i>
+                            <h3>لا توجد فعاليات جارية</h3>
+                            <p class="text-muted">لا توجد فعاليات جارية في الوقت الحالي</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Past Events Tab -->
+        <div class="tab-pane fade {% if tab == 'past' %}show active{% endif %}" id="past">
+            <div class="row">
+                {% for event in past_events %}
+                    <div class="col-lg-4 col-md-6 mb-4">
+                        <div class="card event-card opacity-75">
+                            <div class="event-banner" style="background: #6c757d;">
+                                {% if event.banner %}
+                                    <img src="{{ event.banner.url }}" alt="{{ event.title }}" style="opacity: 0.7;">
+                                {% else %}
+                                    <h2 class="text-white">
+                                        <i class="fas fa-flag-checkered fa-3x"></i>
+                                    </h2>
+                                {% endif %}
+
+                                <span class="event-status-badge ended">انتهت</span>
+
+                                <div class="event-date">
+                                    <i class="far fa-calendar"></i>
+                                    {{ event.start_date|date:"j F Y" }}
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">{{ event.title|truncatechars:50 }}</h5>
+                                <p class="card-text text-muted">
+                                    {{ event.description|truncatechars:100 }}
+                                </p>
+
+                                <div class="mb-2">
+                                    <small class="text-muted">
+                                        <i class="fas fa-users"></i>
+                                        {{ event.participant_count }} مشارك
+                                    </small>
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <a href="{% url 'events:detail' event.id %}" class="btn btn-secondary">
+                                        <i class="fas fa-eye"></i> عرض التفاصيل
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12">
+                        <div class="empty-state">
+                            <i class="fas fa-history"></i>
+                            <h3>لا توجد فعاليات سابقة</h3>
+                            <p class="text-muted">لم تنته أي فعاليات بعد</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination for past events -->
+            {% if past_events.has_other_pages %}
+                <nav aria-label="Page navigation">
+                    <ul class="pagination">
+                        {% if past_events.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?past_page={{ past_events.previous_page_number }}#past">
+                                    <i class="fas fa-chevron-right"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+
+                        {% for num in past_events.paginator.page_range %}
+                            {% if past_events.number == num %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ num }}</span>
+                                </li>
+                            {% elif num > past_events.number|add:'-3' and num < past_events.number|add:'3' %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?past_page={{ num }}#past">{{ num }}</a>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
+
+                        {% if past_events.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?past_page={{ past_events.next_page_number }}#past">
+                                    <i class="fas fa-chevron-left"></i>
+                                </a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Floating Create Button (Mobile) -->
+    {% if user.is_authenticated %}
+        <button class="create-event-btn d-md-none" onclick="window.location.href='{% url 'events:create' %}'">
+            <i class="fas fa-plus"></i>
+        </button>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Filter buttons functionality
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const type = this.dataset.type;
+            document.getElementById('eventTypeFilter').value = type;
+            document.getElementById('filterForm').submit();
+        });
+    });
+
+    // Auto-submit search after typing stops
+    let searchTimeout;
+    const searchInput = document.querySelector('input[name="q"]');
+    if (searchInput) {
+        searchInput.addEventListener('keyup', function(e) {
+            clearTimeout(searchTimeout);
+            if (e.key === 'Enter') {
+                document.getElementById('filterForm').submit();
+            } else {
+                searchTimeout = setTimeout(() => {
+                    if (this.value.length >= 3 || this.value.length === 0) {
+                        document.getElementById('filterForm').submit();
+                    }
+                }, 1000);
+            }
+        });
+    }
+
+    // Keep active tab after page reload
+    document.addEventListener('DOMContentLoaded', function() {
+        const hash = window.location.hash;
+        if (hash) {
+            const tab = document.querySelector(`a[href="${hash}"]`);
+            if (tab) {
+                const bsTab = new bootstrap.Tab(tab);
+                bsTab.show();
+            }
+        }
+    });
+
+    // Update URL hash when tab changes
+    document.querySelectorAll('a[data-bs-toggle="tab"]').forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function(e) {
+            history.pushState(null, null, e.target.getAttribute('href'));
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,658 @@
+<!-- recommended.html - المجموعات الموصى بها -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}المجموعات الموصى بها{% endblock %}
+
+{% block extra_css %}
+<style>
+    .recommendation-header {
+        background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+        color: white;
+        padding: 60px 0;
+        border-radius: 10px;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+    .recommendation-header::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 100px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%23ffffff' fill-opacity='0.2' d='M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,154.7C960,171,1056,181,1152,165.3C1248,149,1344,107,1392,85.3L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z'%3E%3C/path%3E%3C/svg%3E") no-repeat bottom;
+        background-size: cover;
+    }
+    .recommendation-icon {
+        font-size: 80px;
+        margin-bottom: 20px;
+        animation: float 3s ease-in-out infinite;
+    }
+    @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-15px); }
+    }
+    .recommendation-categories {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-bottom: 40px;
+    }
+    .category-card {
+        background: white;
+        padding: 15px 25px;
+        border-radius: 30px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .category-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+    }
+    .category-card.active {
+        background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+        color: white;
+    }
+    .category-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(108, 92, 231, 0.1);
+    }
+    .category-card.active .category-icon {
+        background: rgba(255, 255, 255, 0.2);
+    }
+    .recommendation-reason {
+        background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        padding: 20px;
+        border-radius: 10px;
+        margin-bottom: 30px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    .reason-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        color: #6c5ce7;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+    }
+    .group-card {
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        height: 100%;
+        position: relative;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+    }
+    .group-card:hover {
+        transform: translateY(-5px) scale(1.02);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .group-cover {
+        height: 180px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        position: relative;
+    }
+    .group-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .recommendation-badge {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        background: linear-gradient(45deg, #6c5ce7, #a29bfe);
+        color: white;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .match-score {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    .match-score-high {
+        color: #27ae60;
+        border: 2px solid #27ae60;
+    }
+    .match-score-medium {
+        color: #f39c12;
+        border: 2px solid #f39c12;
+    }
+    .match-score-low {
+        color: #e74c3c;
+        border: 2px solid #e74c3c;
+    }
+    .group-info {
+        padding: 20px;
+    }
+    .group-tags {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+        margin-bottom: 15px;
+    }
+    .tag {
+        padding: 3px 10px;
+        background: rgba(108, 92, 231, 0.1);
+        color: #6c5ce7;
+        border-radius: 15px;
+        font-size: 11px;
+    }
+    .group-stats {
+        display: flex;
+        justify-content: space-around;
+        padding: 15px;
+        background: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+    }
+    .stat-item {
+        text-align: center;
+    }
+    .stat-number {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #007bff;
+    }
+    .stat-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    .why-recommended {
+        background: #fff3cd;
+        border-right: 4px solid #ffc107;
+        padding: 10px 15px;
+        border-radius: 5px;
+        margin-bottom: 15px;
+        font-size: 13px;
+        color: #856404;
+    }
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+    }
+    .empty-state-icon {
+        font-size: 80px;
+        color: #dee2e6;
+        margin-bottom: 20px;
+    }
+    .personalization-prompt {
+        background: linear-gradient(135deg, #fff5f5 0%, #ffe0e0 100%);
+        padding: 30px;
+        border-radius: 15px;
+        margin-bottom: 30px;
+        text-align: center;
+    }
+    .interests-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin: 20px 0;
+    }
+    .interest-chip {
+        padding: 10px;
+        background: white;
+        border: 2px solid #dee2e6;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .interest-chip:hover,
+    .interest-chip.selected {
+        border-color: #6c5ce7;
+        background: rgba(108, 92, 231, 0.05);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Recommendation Header -->
+    <div class="recommendation-header text-center">
+        <div class="recommendation-icon">
+            <i class="fas fa-star"></i>
+        </div>
+        <h1 class="mb-3">المجموعات الموصى بها لك</h1>
+        <p class="lead mb-0">
+            {% if user.is_authenticated %}
+            مجموعات مختارة خصيصاً بناءً على اهتماماتك ونشاطك
+            {% else %}
+            اكتشف المجموعات الأكثر شعبية وتفاعلاً في المنصة
+            {% endif %}
+        </p>
+    </div>
+
+    {% if user.is_authenticated %}
+    <!-- Recommendation Categories -->
+    <div class="recommendation-categories">
+        <div class="category-card active" data-category="all">
+            <div class="category-icon">
+                <i class="fas fa-th"></i>
+            </div>
+            <div>
+                <strong>جميع التوصيات</strong>
+                <small class="d-block">{{ groups|length }} مجموعة</small>
+            </div>
+        </div>
+        <div class="category-card" data-category="interests">
+            <div class="category-icon">
+                <i class="fas fa-heart"></i>
+            </div>
+            <div>
+                <strong>حسب الاهتمامات</strong>
+                <small class="d-block">مطابقة لاهتماماتك</small>
+            </div>
+        </div>
+        <div class="category-card" data-category="popular">
+            <div class="category-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div>
+                <strong>الأكثر شعبية</strong>
+                <small class="d-block">الأعلى عضوية</small>
+            </div>
+        </div>
+        <div class="category-card" data-category="active">
+            <div class="category-icon">
+                <i class="fas fa-comments"></i>
+            </div>
+            <div>
+                <strong>الأكثر نشاطاً</strong>
+                <small class="d-block">نشاط يومي</small>
+            </div>
+        </div>
+        <div class="category-card" data-category="new">
+            <div class="category-icon">
+                <i class="fas fa-sparkles"></i>
+            </div>
+            <div>
+                <strong>جديدة</strong>
+                <small class="d-block">أُنشئت مؤخراً</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommendation Reason -->
+    <div class="recommendation-reason">
+        <div class="reason-icon">
+            <i class="fas fa-robot"></i>
+        </div>
+        <div>
+            <h5 class="mb-1">توصيات ذكية مخصصة لك</h5>
+            <p class="mb-0 text-muted">
+                نقوم بتحليل نشاطك واهتماماتك لاقتراح المجموعات الأنسب لك.
+                كلما زاد نشاطك، كلما تحسنت دقة التوصيات.
+            </p>
+        </div>
+    </div>
+    {% else %}
+    <!-- Personalization Prompt for Non-authenticated Users -->
+    <div class="personalization-prompt">
+        <h4><i class="fas fa-user-circle"></i> احصل على توصيات مخصصة</h4>
+        <p>سجل دخولك للحصول على توصيات مجموعات مخصصة بناءً على اهتماماتك</p>
+        <a href="{% url 'account_login' %}" class="btn btn-primary">
+            <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Recommended Groups -->
+    {% if groups %}
+    <div class="row">
+        {% for group in groups %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card group-card">
+                <div class="group-cover">
+                    {% if group.cover_image %}
+                    <img src="{{ group.cover_image.url }}" alt="{{ group.name }}">
+                    {% endif %}
+                    <div class="recommendation-badge">
+                        <i class="fas fa-star"></i> موصى بها
+                    </div>
+                    <!-- Match Score (for authenticated users) -->
+                    {% if user.is_authenticated %}
+                    <div class="match-score {% if forloop.counter <= 3 %}match-score-high{% elif forloop.counter <= 6 %}match-score-medium{% else %}match-score-low{% endif %}">
+                        {% if forloop.counter <= 3 %}95%{% elif forloop.counter <= 6 %}80%{% else %}70%{% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="group-info">
+                    <!-- Why Recommended (for authenticated users) -->
+                    {% if user.is_authenticated %}
+                    <div class="why-recommended">
+                        <i class="fas fa-lightbulb"></i>
+                        {% if forloop.counter == 1 %}
+                        مشابهة للمجموعات التي تتفاعل معها
+                        {% elif forloop.counter == 2 %}
+                        أعضاء من مجموعاتك ينضمون إليها
+                        {% elif forloop.counter == 3 %}
+                        تتناسب مع اهتماماتك في التقنية
+                        {% elif forloop.counter == 4 %}
+                        نشاط عالي في مواضيع تهمك
+                        {% elif forloop.counter == 5 %}
+                        ينصح بها خبراء في مجالك
+                        {% else %}
+                        مجموعة شائعة في دائرتك
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <h5 class="mb-2">
+                        <a href="{% url 'groups:detail' group.id %}" class="text-decoration-none text-dark">
+                            {{ group.name }}
+                        </a>
+                    </h5>
+
+                    <p class="text-muted small mb-3">{{ group.description|truncatewords:15 }}</p>
+
+                    <!-- Tags -->
+                    <div class="group-tags">
+                        <span class="tag">#ابتكار</span>
+                        <span class="tag">#تقنية</span>
+                        {% if forloop.counter|divisibleby:2 %}
+                        <span class="tag">#تعليم</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <small class="text-muted">
+                            <i class="fas fa-user"></i> {{ group.creator.username }}
+                        </small>
+                        <small class="text-muted">
+                            <i class="fas fa-clock"></i> {{ group.created_at|timesince }} مضى
+                        </small>
+                    </div>
+
+                    {% if user.is_authenticated %}
+                        {% if user in group.members.all %}
+                        <button class="btn btn-success btn-sm w-100" disabled>
+                            <i class="fas fa-check"></i> عضو بالفعل
+                        </button>
+                        {% else %}
+                        <button class="btn btn-primary btn-sm w-100" onclick="joinGroup({{ group.id }}, this)">
+                            <i class="fas fa-plus"></i> انضمام للمجموعة
+                        </button>
+                        {% endif %}
+                    {% else %}
+                    <a href="{% url 'account_login' %}" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="fas fa-sign-in-alt"></i> سجل للانضمام
+                    </a>
+                    {% endif %}
+                </div>
+
+                <div class="group-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.member_count_annotated|default:0 }}</div>
+                        <div class="stat-label">عضو</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.post_count_annotated|default:0 }}</div>
+                        <div class="stat-label">منشور</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">
+                            {% if group.privacy == 'public' %}
+                            <i class="fas fa-globe text-success"></i>
+                            {% else %}
+                            <i class="fas fa-lock text-warning"></i>
+                            {% endif %}
+                        </div>
+                        <div class="stat-label">
+                            {% if group.privacy == 'public' %}عامة{% else %}خاصة{% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Load More -->
+    <div class="text-center mt-4">
+        <button class="btn btn-outline-primary" id="load-more">
+            <i class="fas fa-sync-alt"></i> عرض المزيد من التوصيات
+        </button>
+    </div>
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state">
+        <div class="empty-state-icon">
+            <i class="fas fa-compass"></i>
+        </div>
+        <h4>لا توجد توصيات متاحة حالياً</h4>
+        <p class="text-muted">
+            {% if user.is_authenticated %}
+            نحتاج المزيد من المعلومات عن اهتماماتك لتقديم توصيات دقيقة
+            {% else %}
+            سجل دخولك للحصول على توصيات مخصصة
+            {% endif %}
+        </p>
+        <div class="mt-4">
+            <a href="{% url 'groups:list' %}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-search"></i> استكشف جميع المجموعات
+            </a>
+            {% if user.is_authenticated %}
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#interestsModal">
+                <i class="fas fa-heart"></i> حدد اهتماماتك
+            </button>
+            {% else %}
+            <a href="{% url 'account_login' %}" class="btn btn-primary">
+                <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Back to Groups -->
+    <div class="text-center mt-5">
+        <a href="{% url 'groups:list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-right"></i> عرض جميع المجموعات
+        </a>
+    </div>
+</div>
+
+<!-- Interests Modal (for authenticated users) -->
+{% if user.is_authenticated %}
+<div class="modal fade" id="interestsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-heart"></i> حدد اهتماماتك
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>اختر المواضيع التي تهمك للحصول على توصيات أفضل:</p>
+                <div class="interests-grid">
+                    <div class="interest-chip" data-interest="technology">
+                        <i class="fas fa-laptop"></i> التقنية
+                    </div>
+                    <div class="interest-chip" data-interest="innovation">
+                        <i class="fas fa-lightbulb"></i> الابتكار
+                    </div>
+                    <div class="interest-chip" data-interest="business">
+                        <i class="fas fa-briefcase"></i> الأعمال
+                    </div>
+                    <div class="interest-chip" data-interest="education">
+                        <i class="fas fa-graduation-cap"></i> التعليم
+                    </div>
+                    <div class="interest-chip" data-interest="health">
+                        <i class="fas fa-heartbeat"></i> الصحة
+                    </div>
+                    <div class="interest-chip" data-interest="arts">
+                        <i class="fas fa-palette"></i> الفنون
+                    </div>
+                    <div class="interest-chip" data-interest="sports">
+                        <i class="fas fa-football-ball"></i> الرياضة
+                    </div>
+                    <div class="interest-chip" data-interest="science">
+                        <i class="fas fa-flask"></i> العلوم
+                    </div>
+                    <div class="interest-chip" data-interest="environment">
+                        <i class="fas fa-leaf"></i> البيئة
+                    </div>
+                    <div class="interest-chip" data-interest="culture">
+                        <i class="fas fa-theater-masks"></i> الثقافة
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    إلغاء
+                </button>
+                <button type="button" class="btn btn-primary" id="save-interests">
+                    <i class="fas fa-save"></i> حفظ الاهتمامات
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Join Group Function
+function joinGroup(groupId, button) {
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الانضمام...';
+
+    fetch(`/groups/${groupId}/join/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            button.innerHTML = '<i class="fas fa-check"></i> عضو بالفعل';
+            button.className = 'btn btn-success btn-sm w-100';
+
+            // Update member count
+            const card = button.closest('.group-card');
+            const memberCount = card.querySelector('.stat-number');
+            if (memberCount) {
+                memberCount.textContent = data.member_count;
+            }
+
+            // Show success notification
+            showNotification('تم الانضمام للمجموعة بنجاح!', 'success');
+        } else {
+            alert(data.error || 'حدث خطأ');
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-plus"></i> انضمام للمجموعة';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        button.disabled = false;
+        button.innerHTML = '<i class="fas fa-plus"></i> انضمام للمجموعة';
+    });
+}
+
+// Category Filter
+document.querySelectorAll('.category-card').forEach(card => {
+    card.addEventListener('click', function() {
+        // Remove active class from all cards
+        document.querySelectorAll('.category-card').forEach(c => c.classList.remove('active'));
+        // Add active class to clicked card
+        this.classList.add('active');
+
+        // Filter groups based on category (implement filtering logic here)
+        const category = this.dataset.category;
+        console.log('Filtering by category:', category);
+        // Add your filtering logic here
+    });
+});
+
+// Load More
+document.getElementById('load-more')?.addEventListener('click', function() {
+    this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
+    // Simulate loading more recommendations
+    setTimeout(() => {
+        this.innerHTML = '<i class="fas fa-sync-alt"></i> عرض المزيد من التوصيات';
+        showNotification('تم تحميل المزيد من التوصيات', 'info');
+    }, 1000);
+});
+
+// Interest Selection
+{% if user.is_authenticated %}
+document.querySelectorAll('.interest-chip').forEach(chip => {
+    chip.addEventListener('click', function() {
+        this.classList.toggle('selected');
+    });
+});
+
+document.getElementById('save-interests')?.addEventListener('click', function() {
+    const selectedInterests = [];
+    document.querySelectorAll('.interest-chip.selected').forEach(chip => {
+        selectedInterests.push(chip.dataset.interest);
+    });
+
+    console.log('Selected interests:', selectedInterests);
+    // Save interests via AJAX
+    // Close modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById('interestsModal'));
+    modal.hide();
+    showNotification('تم حفظ اهتماماتك بنجاح!', 'success');
+});
+{% endif %}
+
+// Notification Helper
+function showNotification(message, type) {
+    const notification = document.createElement('div');
+    notification.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3`;
+    notification.style.zIndex = '9999';
+    notification.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+        notification.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}

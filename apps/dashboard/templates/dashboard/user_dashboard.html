@@ -1,0 +1,854 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}لوحة التحكم الشخصية{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    /* التصميم العام */
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+    }
+
+    .dashboard-container {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 20px;
+        padding: 30px;
+        margin: 20px auto;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+    }
+
+    /* بطاقة الترحيب */
+    .welcome-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 40px;
+        color: white;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 15px 35px rgba(102, 126, 234, 0.4);
+    }
+
+    .welcome-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -10%;
+        width: 500px;
+        height: 500px;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        border-radius: 50%;
+    }
+
+    .welcome-content {
+        position: relative;
+        z-index: 1;
+    }
+
+    .welcome-text h2 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .welcome-text p {
+        font-size: 1.1rem;
+        opacity: 0.95;
+    }
+
+    .add-idea-btn {
+        background: white;
+        color: #667eea;
+        border: none;
+        padding: 15px 30px;
+        border-radius: 50px;
+        font-weight: 600;
+        font-size: 1.1rem;
+        transition: all 0.3s ease;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+    }
+
+    .add-idea-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        background: #f8f9fa;
+        color: #764ba2;
+    }
+
+    /* بطاقات الإحصائيات */
+    .stat-card {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: 1px solid #f0f0f0;
+        height: 100%;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 5px;
+    }
+
+    .stat-card.primary::before { background: linear-gradient(90deg, #667eea, #764ba2); }
+    .stat-card.success::before { background: linear-gradient(90deg, #48bb78, #38a169); }
+    .stat-card.warning::before { background: linear-gradient(90deg, #f6e05e, #ecc94b); }
+    .stat-card.info::before { background: linear-gradient(90deg, #4299e1, #3182ce); }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        margin-bottom: 15px;
+    }
+
+    .stat-icon.primary { background: linear-gradient(135deg, #667eea20, #764ba220); color: #667eea; }
+    .stat-icon.success { background: linear-gradient(135deg, #48bb7820, #38a16920); color: #48bb78; }
+    .stat-icon.warning { background: linear-gradient(135deg, #f6e05e20, #ecc94b20); color: #d69e2e; }
+    .stat-icon.info { background: linear-gradient(135deg, #4299e120, #3182ce20); color: #4299e1; }
+
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        line-height: 1;
+        margin-bottom: 5px;
+    }
+
+    .stat-label {
+        color: #718096;
+        font-size: 0.95rem;
+        font-weight: 500;
+        margin-bottom: 10px;
+    }
+
+    .stat-change {
+        font-size: 0.85rem;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+        display: inline-block;
+    }
+
+    .stat-change.positive {
+        background: #c6f6d5;
+        color: #22543d;
+    }
+
+    .stat-change.neutral {
+        background: #e2e8f0;
+        color: #4a5568;
+    }
+
+    /* بطاقات الأفكار */
+    .ideas-section {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #f0f0f0;
+    }
+
+    .section-title {
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: #2d3748;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .section-title i {
+        color: #667eea;
+    }
+
+    .view-all-btn {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 500;
+        padding: 8px 16px;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        background: #f7fafc;
+    }
+
+    .view-all-btn:hover {
+        background: #667eea;
+        color: white;
+        transform: translateX(-3px);
+    }
+
+    /* بطاقة الفكرة */
+    .idea-card {
+        background: #f8f9fa;
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 15px;
+        transition: all 0.3s ease;
+        border: 1px solid #e2e8f0;
+        position: relative;
+    }
+
+    .idea-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        background: white;
+    }
+
+    .idea-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 12px;
+    }
+
+    .idea-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2d3748;
+        text-decoration: none;
+        transition: color 0.3s ease;
+        flex: 1;
+    }
+
+    .idea-title:hover {
+        color: #667eea;
+    }
+
+    .idea-description {
+        color: #718096;
+        font-size: 0.95rem;
+        line-height: 1.5;
+        margin-bottom: 12px;
+    }
+
+    .idea-meta {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+    }
+
+    .idea-stat {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        color: #718096;
+        font-size: 0.85rem;
+    }
+
+    .idea-stat i {
+        color: #a0aec0;
+    }
+
+    /* حالة الفكرة */
+    .status-badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .status-draft {
+        background: linear-gradient(135deg, #718096, #4a5568);
+        color: white;
+    }
+    .status-submitted {
+        background: linear-gradient(135deg, #4299e1, #3182ce);
+        color: white;
+    }
+    .status-under_review {
+        background: linear-gradient(135deg, #f6e05e, #ecc94b);
+        color: #744210;
+    }
+    .status-approved {
+        background: linear-gradient(135deg, #48bb78, #38a169);
+        color: white;
+    }
+    .status-rejected {
+        background: linear-gradient(135deg, #f56565, #e53e3e);
+        color: white;
+    }
+
+    /* بطاقة AI Score */
+    .ai-score-badge {
+        background: linear-gradient(135deg, #805ad5, #6b46c1);
+        color: white;
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .ai-score-badge i {
+        font-size: 0.9rem;
+    }
+
+    /* أزرار الإجراءات */
+    .action-buttons {
+        display: flex;
+        gap: 8px;
+    }
+
+    .action-btn {
+        width: 35px;
+        height: 35px;
+        border-radius: 10px;
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .action-btn.edit {
+        background: #f6e05e20;
+        color: #d69e2e;
+    }
+
+    .action-btn.edit:hover {
+        background: #f6e05e;
+        color: white;
+        transform: scale(1.1);
+    }
+
+    .action-btn.view {
+        background: #4299e120;
+        color: #4299e1;
+    }
+
+    .action-btn.view:hover {
+        background: #4299e1;
+        color: white;
+        transform: scale(1.1);
+    }
+
+    /* قسم التصويت */
+    .vote-section {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .vote-btn {
+        background: white;
+        border: 1px solid #e2e8f0;
+        padding: 6px 12px;
+        border-radius: 20px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 0.85rem;
+    }
+
+    .vote-btn:hover {
+        transform: scale(1.05);
+    }
+
+    .vote-btn.active-upvote {
+        background: linear-gradient(135deg, #48bb78, #38a169);
+        color: white;
+        border-color: #48bb78;
+    }
+
+    .vote-btn.active-downvote {
+        background: linear-gradient(135deg, #f56565, #e53e3e);
+        color: white;
+        border-color: #f56565;
+    }
+
+    /* الرسوم البيانية */
+    .chart-container {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+    }
+
+    .chart-header {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2d3748;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .chart-header i {
+        color: #667eea;
+    }
+
+    /* رسالة فارغة */
+    .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #a0aec0;
+    }
+
+    .empty-state i {
+        font-size: 3rem;
+        color: #cbd5e0;
+        margin-bottom: 15px;
+    }
+
+    .empty-state p {
+        font-size: 1.1rem;
+        margin-bottom: 20px;
+    }
+
+    .empty-state .btn {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        padding: 12px 24px;
+        border-radius: 25px;
+        text-decoration: none;
+        display: inline-block;
+        transition: all 0.3s ease;
+    }
+
+    .empty-state .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    /* تحسينات الاستجابة */
+    @media (max-width: 768px) {
+        .welcome-text h2 {
+            font-size: 1.8rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+        }
+
+        .dashboard-container {
+            padding: 15px;
+            margin: 10px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="dashboard-container">
+        <!-- رسالة الترحيب -->
+        <div class="welcome-card mb-4">
+            <div class="welcome-content">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <div class="welcome-text">
+                            <h2>مرحباً، {{ user.first_name|default:user.username }}! 👋</h2>
+                            <p>استمر في الإبداع والابتكار. أنت على بُعد <strong>{{ points_to_next_level }} نقطة</strong> من المستوى التالي!</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <a href="{% url 'ideas:submit' %}" class="add-idea-btn">
+                            <i class="fas fa-plus-circle me-2"></i>إضافة فكرة جديدة
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- بطاقات الإحصائيات -->
+        <div class="row mb-4">
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stat-card primary">
+                    <div class="stat-icon primary">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                    <div class="stat-value">{{ my_ideas }}</div>
+                    <div class="stat-label">أفكاري</div>
+                    <span class="stat-change {% if ideas_this_week > 0 %}positive{% else %}neutral{% endif %}">
+                        {% if ideas_this_week > 0 %}+{% endif %}{{ ideas_this_week }} هذا الأسبوع
+                    </span>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stat-card success">
+                    <div class="stat-icon success">
+                        <i class="fas fa-project-diagram"></i>
+                    </div>
+                    <div class="stat-value">{{ my_projects }}</div>
+                    <div class="stat-label">مشاريعي</div>
+                    <span class="stat-change neutral">
+                        {{ active_projects }} نشطة، {{ completed_projects }} مكتملة
+                    </span>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stat-card warning">
+                    <div class="stat-icon warning">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <div class="stat-value">{{ my_points }}</div>
+                    <div class="stat-label">نقاطي</div>
+                    <span class="stat-change {% if points_this_month > 0 %}positive{% else %}neutral{% endif %}">
+                        {% if points_this_month > 0 %}+{% endif %}{{ points_this_month }} هذا الشهر
+                    </span>
+                </div>
+            </div>
+
+            <div class="col-lg-3 col-md-6 mb-3">
+                <div class="stat-card info">
+                    <div class="stat-icon info">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-value">{{ collaborations }}</div>
+                    <div class="stat-label">تعاونات</div>
+                    <span class="stat-change neutral">
+                        مع {{ team_members_count }} مبتكر
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- قسم الأفكار -->
+        <div class="row">
+            <!-- أفكاري الخاصة -->
+            <div class="col-md-6 mb-4">
+                <div class="ideas-section">
+                    <div class="section-header">
+                        <h5 class="section-title">
+                            <i class="fas fa-user"></i>
+                            أفكاري
+                        </h5>
+                        <a href="{% url 'ideas:my_ideas' %}" class="view-all-btn">
+                            عرض الكل <i class="fas fa-arrow-left ms-1"></i>
+                        </a>
+                    </div>
+
+                    <div class="ideas-list">
+                        {% for idea in latest_ideas %}
+                        <div class="idea-card">
+                            <div class="idea-header">
+                                <a href="{% url 'ideas:detail' idea.id %}" class="idea-title">
+                                    {{ idea.title }}
+                                </a>
+                                <div class="action-buttons">
+                                    <a href="{% url 'ideas:edit' idea.id %}" class="action-btn edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{% url 'ideas:detail' idea.id %}" class="action-btn view">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <p class="idea-description">{{ idea.description|truncatewords:15 }}</p>
+
+                            <div class="idea-meta">
+                                <span class="status-badge status-{{ idea.status }}">
+                                    {{ idea.get_status_display }}
+                                </span>
+                                {% if idea.ai_score %}
+                                <span class="ai-score-badge">
+                                    <i class="fas fa-robot"></i> {{ idea.ai_score|floatformat:0 }}%
+                                </span>
+                                {% endif %}
+                                <span class="idea-stat">
+                                    <i class="fas fa-heart"></i> {{ idea.upvotes.count }}
+                                </span>
+                                <span class="idea-stat">
+                                    <i class="fas fa-comment"></i> {{ idea.comments.count }}
+                                </span>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-lightbulb"></i>
+                            <p>لم تقم بإضافة أفكار بعد</p>
+                            <a href="{% url 'ideas:submit' %}" class="btn">
+                                أضف فكرتك الأولى
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- الأفكار الموصى بها -->
+            <div class="col-md-6 mb-4">
+                <div class="ideas-section">
+                    <div class="section-header">
+                        <h5 class="section-title">
+                            <i class="fas fa-magic"></i>
+                            موصى بها لك
+                        </h5>
+                        <a href="{% url 'ideas:list' %}" class="view-all-btn">
+                            استكشف المزيد <i class="fas fa-arrow-left ms-1"></i>
+                        </a>
+                    </div>
+
+                    <div class="ideas-list">
+                        {% for idea in recommended_ideas %}
+                        <div class="idea-card">
+                            <div class="idea-header">
+                                <a href="{% url 'ideas:detail' idea.id %}" class="idea-title">
+                                    {{ idea.title }}
+                                </a>
+                                <div class="vote-section">
+                                    <button class="vote-btn upvote-btn" onclick="voteIdea({{ idea.id }}, 'up', this)">
+                                        <i class="fas fa-thumbs-up"></i>
+                                        <span>{{ idea.upvotes.count }}</span>
+                                    </button>
+                                    <a href="{% url 'ideas:detail' idea.id %}" class="action-btn view">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <p class="idea-description">{{ idea.description|truncatewords:15 }}</p>
+
+                            <div class="idea-meta">
+                                <span class="idea-stat">
+                                    <i class="fas fa-user"></i> {{ idea.submitter.username }}
+                                </span>
+                                {% if idea.category %}
+                                <span class="idea-stat">
+                                    <i class="fas fa-tag"></i> {{ idea.category.name }}
+                                </span>
+                                {% endif %}
+                                {% if idea.ai_score %}
+                                <span class="ai-score-badge">
+                                    <i class="fas fa-robot"></i> {{ idea.ai_score|floatformat:0 }}%
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="empty-state">
+                            <i class="fas fa-compass"></i>
+                            <p>لا توجد توصيات حالياً</p>
+                            <a href="{% url 'ideas:list' %}" class="btn">
+                                استكشف الأفكار
+                            </a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- الرسم البياني
+        <div class="row">
+            <div class="col-12">
+                <div class="chart-container">
+                    <h5 class="chart-header">
+                        <i class="fas fa-chart-line"></i>
+                        نشاطي الشهري
+                    </h5>
+                    <canvas id="activityChart" height="80"></canvas>
+                </div>
+            </div>
+        </div>
+        -->
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// دالة التصويت
+function voteIdea(ideaId, voteType, button) {
+    {% if not user.is_authenticated %}
+    alert('يجب تسجيل الدخول للتصويت');
+    return;
+    {% endif %}
+
+    fetch(`/ideas/${ideaId}/vote/`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: `vote_type=${voteType}`
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // تحديث العداد
+            const countSpan = button.querySelector('span');
+            countSpan.textContent = data.upvotes;
+
+            // تحديث الحالة النشطة
+            if (data.action === 'upvoted') {
+                button.classList.add('active-upvote');
+            } else {
+                button.classList.remove('active-upvote');
+            }
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+// الرسم البياني
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('activityChart');
+    if (ctx) {
+        const activityChart = new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: {{ monthly_activity_data.labels|safe }},
+                datasets: [
+                    {
+                        label: 'الأفكار',
+                        data: {{ monthly_activity_data.ideas|safe }},
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        pointBackgroundColor: '#667eea',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    },
+                    {
+                        label: 'التعليقات',
+                        data: {{ monthly_activity_data.comments|safe }},
+                        borderColor: '#48bb78',
+                        backgroundColor: 'rgba(72, 187, 120, 0.1)',
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        pointBackgroundColor: '#48bb78',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    },
+                    {
+                        label: 'النقاط المكتسبة',
+                        data: {{ monthly_activity_data.points|safe }},
+                        borderColor: '#f6e05e',
+                        backgroundColor: 'rgba(246, 224, 94, 0.1)',
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        pointBackgroundColor: '#f6e05e',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: {
+                                size: 12,
+                                weight: '600'
+                            },
+                            usePointStyle: true,
+                            pointStyle: 'circle'
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        cornerRadius: 8,
+                        titleFont: {
+                            size: 14,
+                            weight: '600'
+                        },
+                        bodyFont: {
+                            size: 13
+                        },
+                        displayColors: true,
+                        boxWidth: 12,
+                        boxHeight: 12,
+                        callbacks: {
+                            title: function(context) {
+                                return 'اليوم ' + context[0].label;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            font: {
+                                size: 11,
+                                weight: '500'
+                            },
+                            color: '#718096',
+                            padding: 10
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false,
+                            drawBorder: false
+                        },
+                        ticks: {
+                            font: {
+                                size: 11,
+                                weight: '500'
+                            },
+                            color: '#718096',
+                            padding: 10
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                animation: {
+                    duration: 2000,
+                    easing: 'easeInOutQuart'
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

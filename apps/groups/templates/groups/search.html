@@ -1,0 +1,516 @@
+<!-- search.html - البحث في المجموعات -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}البحث في المجموعات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .search-header {
+        background: linear-gradient(135deg, #00b4d8 0%, #0077b6 100%);
+        color: white;
+        padding: 60px 0;
+        border-radius: 10px;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+    .search-header::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+    }
+    .search-icon {
+        font-size: 80px;
+        margin-bottom: 20px;
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+    }
+    .search-form-container {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        margin-bottom: 30px;
+    }
+    .advanced-filters {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 10px;
+        margin-top: 20px;
+    }
+    .filter-toggle {
+        cursor: pointer;
+        color: #0077b6;
+        text-decoration: none;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .filter-toggle:hover {
+        color: #00b4d8;
+    }
+    .search-stats {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        padding: 15px 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .group-card {
+        border: none;
+        border-radius: 10px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        height: 100%;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .group-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .group-cover {
+        height: 150px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        position: relative;
+    }
+    .group-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .search-highlight {
+        background: yellow;
+        padding: 2px 4px;
+        border-radius: 3px;
+    }
+    .privacy-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: bold;
+        background: rgba(255,255,255,0.9);
+    }
+    .group-info {
+        padding: 20px;
+    }
+    .group-stats {
+        display: flex;
+        justify-content: space-around;
+        padding: 10px;
+        background: #f8f9fa;
+        border-top: 1px solid #dee2e6;
+    }
+    .stat-item {
+        text-align: center;
+    }
+    .stat-number {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #007bff;
+    }
+    .stat-label {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    .no-results {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    .no-results-icon {
+        font-size: 80px;
+        color: #dee2e6;
+        margin-bottom: 20px;
+    }
+    .search-suggestions {
+        background: #fff3cd;
+        border-right: 4px solid #ffc107;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+    }
+    .suggestion-chip {
+        display: inline-block;
+        padding: 5px 12px;
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 20px;
+        margin: 5px;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+        color: #495057;
+    }
+    .suggestion-chip:hover {
+        background: #0077b6;
+        color: white;
+        border-color: #0077b6;
+    }
+    .sort-options {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+    }
+    .view-toggle {
+        display: flex;
+        gap: 5px;
+    }
+    .view-toggle button {
+        padding: 8px 12px;
+        border: 1px solid #dee2e6;
+        background: white;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .view-toggle button.active {
+        background: #0077b6;
+        color: white;
+        border-color: #0077b6;
+    }
+    .view-toggle button:first-child {
+        border-radius: 5px 0 0 5px;
+    }
+    .view-toggle button:last-child {
+        border-radius: 0 5px 5px 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Search Header -->
+    <div class="search-header text-center">
+        <div class="search-icon">
+            <i class="fas fa-search"></i>
+        </div>
+        <h1 class="mb-3">البحث في المجموعات</h1>
+        <p class="lead mb-0">ابحث عن المجموعات التي تناسب اهتماماتك</p>
+    </div>
+
+    <!-- Search Form -->
+    <div class="search-form-container">
+        <form method="get" id="search-form">
+            <div class="row g-3">
+                <div class="col-md-12">
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        {{ form.query }}
+                        <button class="btn btn-primary" type="submit">
+                            بحث
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Advanced Filters Toggle -->
+            <div class="mt-3">
+                <a href="#" class="filter-toggle" data-bs-toggle="collapse" data-bs-target="#advanced-filters">
+                    <i class="fas fa-filter"></i>
+                    خيارات البحث المتقدمة
+                    <i class="fas fa-chevron-down"></i>
+                </a>
+            </div>
+
+            <!-- Advanced Filters -->
+            <div class="collapse" id="advanced-filters">
+                <div class="advanced-filters">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.privacy.id_for_label }}" class="form-label">
+                                <i class="fas fa-lock"></i> {{ form.privacy.label }}
+                            </label>
+                            {{ form.privacy }}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.sort_by.id_for_label }}" class="form-label">
+                                <i class="fas fa-sort"></i> {{ form.sort_by.label }}
+                            </label>
+                            {{ form.sort_by }}
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> تطبيق الفلاتر
+                        </button>
+                        <a href="{% url 'groups:search' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-redo"></i> إعادة تعيين
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Search Suggestions -->
+    {% if not form.query.value %}
+    <div class="search-suggestions">
+        <h6><i class="fas fa-lightbulb"></i> اقتراحات البحث:</h6>
+        <div class="mt-2">
+            <a href="?query=تقنية" class="suggestion-chip">تقنية</a>
+            <a href="?query=ابتكار" class="suggestion-chip">ابتكار</a>
+            <a href="?query=تعليم" class="suggestion-chip">تعليم</a>
+            <a href="?query=رياضة" class="suggestion-chip">رياضة</a>
+            <a href="?query=فنون" class="suggestion-chip">فنون</a>
+            <a href="?query=علوم" class="suggestion-chip">علوم</a>
+            <a href="?query=أعمال" class="suggestion-chip">أعمال</a>
+            <a href="?query=صحة" class="suggestion-chip">صحة</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Search Results Stats -->
+    {% if form.query.value or results %}
+    <div class="search-stats">
+        <div>
+            {% if form.query.value %}
+            <strong>نتائج البحث عن:</strong> "{{ form.query.value }}"
+            <span class="badge bg-primary ms-2">{{ results|length }} نتيجة</span>
+            {% else %}
+            <strong>جميع المجموعات</strong>
+            <span class="badge bg-primary ms-2">{{ results|length }} مجموعة</span>
+            {% endif %}
+        </div>
+        <div class="view-toggle">
+            <button class="active" data-view="grid">
+                <i class="fas fa-th"></i>
+            </button>
+            <button data-view="list">
+                <i class="fas fa-list"></i>
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Search Results -->
+    {% if results %}
+    <div class="row" id="results-container">
+        {% for group in results %}
+        <div class="col-md-6 col-lg-4 mb-4 group-item">
+            <div class="card group-card">
+                <div class="group-cover">
+                    {% if group.cover_image %}
+                    <img src="{{ group.cover_image.url }}" alt="{{ group.name }}">
+                    {% endif %}
+                    <span class="privacy-badge">
+                        {% if group.privacy == 'public' %}
+                        <i class="fas fa-globe"></i> عامة
+                        {% else %}
+                        <i class="fas fa-lock"></i> خاصة
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="group-info">
+                    <h5 class="mb-2">
+                        <a href="{% url 'groups:detail' group.id %}" class="text-decoration-none text-dark">
+                            {{ group.name }}
+                        </a>
+                    </h5>
+                    <p class="text-muted small mb-3">{{ group.description|truncatewords:15 }}</p>
+
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <small class="text-muted">
+                            <i class="fas fa-user"></i> {{ group.creator.username }}
+                        </small>
+                        <small class="text-muted">
+                            <i class="fas fa-calendar"></i> {{ group.created_at|date:"j F Y" }}
+                        </small>
+                    </div>
+
+                    {% if user.is_authenticated %}
+                        {% if user in group.members.all %}
+                        <button class="btn btn-success btn-sm w-100" disabled>
+                            <i class="fas fa-check"></i> عضو
+                        </button>
+                        {% else %}
+                        <button class="btn btn-primary btn-sm w-100" onclick="joinGroup({{ group.id }}, this)">
+                            <i class="fas fa-plus"></i> انضمام
+                        </button>
+                        {% endif %}
+                    {% else %}
+                    <a href="{% url 'account_login' %}" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="fas fa-sign-in-alt"></i> سجل للانضمام
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="group-stats">
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.member_count_annotated|default:0 }}</div>
+                        <div class="stat-label">عضو</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.post_count_annotated|default:0 }}</div>
+                        <div class="stat-label">منشور</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number">{{ group.created_at|timesince|slice:":2" }}</div>
+                        <div class="stat-label">مضى</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% elif form.query.value %}
+    <!-- No Results Found -->
+    <div class="no-results">
+        <div class="no-results-icon">
+            <i class="fas fa-search-minus"></i>
+        </div>
+        <h4>لم يتم العثور على نتائج</h4>
+        <p class="text-muted">لم نتمكن من العثور على مجموعات تطابق بحثك "{{ form.query.value }}"</p>
+        <div class="mt-4">
+            <h6>جرب ما يلي:</h6>
+            <ul class="text-start d-inline-block">
+                <li>تأكد من كتابة الكلمات بشكل صحيح</li>
+                <li>استخدم كلمات بحث مختلفة</li>
+                <li>استخدم كلمات أكثر عمومية</li>
+                <li>قلل عدد الكلمات في البحث</li>
+            </ul>
+        </div>
+        <div class="mt-4">
+            <a href="{% url 'groups:search' %}" class="btn btn-outline-primary me-2">
+                <i class="fas fa-redo"></i> بحث جديد
+            </a>
+            <a href="{% url 'groups:create' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> إنشاء مجموعة جديدة
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <!-- Initial State -->
+    <div class="text-center py-5">
+        <h5 class="text-muted">ابدأ البحث للعثور على المجموعات</h5>
+        <p class="text-muted">استخدم مربع البحث أعلاه أو اختر من الاقتراحات</p>
+    </div>
+    {% endif %}
+
+    <!-- Back to Groups -->
+    <div class="text-center mt-5">
+        <a href="{% url 'groups:list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-right"></i> عرض جميع المجموعات
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Join Group Function
+function joinGroup(groupId, button) {
+    button.disabled = true;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الانضمام...';
+
+    fetch(`/groups/${groupId}/join/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': '{{ csrf_token }}'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            button.innerHTML = '<i class="fas fa-check"></i> عضو';
+            button.className = 'btn btn-success btn-sm w-100';
+
+            // Update member count
+            const memberCount = button.closest('.group-card').querySelector('.stat-number');
+            if (memberCount) {
+                memberCount.textContent = data.member_count;
+            }
+        } else {
+            alert(data.error || 'حدث خطأ');
+            button.disabled = false;
+            button.innerHTML = '<i class="fas fa-plus"></i> انضمام';
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        button.disabled = false;
+        button.innerHTML = '<i class="fas fa-plus"></i> انضمام';
+    });
+}
+
+// View Toggle (Grid/List)
+document.querySelectorAll('.view-toggle button').forEach(button => {
+    button.addEventListener('click', function() {
+        // Remove active class from all buttons
+        document.querySelectorAll('.view-toggle button').forEach(b => b.classList.remove('active'));
+        // Add active class to clicked button
+        this.classList.add('active');
+
+        const view = this.dataset.view;
+        const container = document.getElementById('results-container');
+
+        if (view === 'list') {
+            container.classList.remove('row');
+            document.querySelectorAll('.group-item').forEach(item => {
+                item.classList.remove('col-md-6', 'col-lg-4');
+                item.classList.add('col-12');
+            });
+        } else {
+            container.classList.add('row');
+            document.querySelectorAll('.group-item').forEach(item => {
+                item.classList.add('col-md-6', 'col-lg-4');
+                item.classList.remove('col-12');
+            });
+        }
+    });
+});
+
+// Highlight search terms in results
+{% if form.query.value %}
+function highlightSearchTerms() {
+    const searchTerm = "{{ form.query.value|escapejs }}".toLowerCase();
+    const elements = document.querySelectorAll('.group-info h5, .group-info p');
+
+    elements.forEach(element => {
+        const text = element.textContent;
+        const regex = new RegExp(`(${searchTerm})`, 'gi');
+        if (regex.test(text)) {
+            element.innerHTML = text.replace(regex, '<span class="search-highlight">$1</span>');
+        }
+    });
+}
+
+// Run highlight on page load
+document.addEventListener('DOMContentLoaded', highlightSearchTerms);
+{% endif %}
+
+// Auto-submit form when filters change
+document.querySelectorAll('#advanced-filters select').forEach(select => {
+    select.addEventListener('change', function() {
+        document.getElementById('search-form').submit();
+    });
+});
+
+// Update chevron icon on collapse toggle
+document.querySelector('.filter-toggle').addEventListener('click', function() {
+    const icon = this.querySelector('.fa-chevron-down, .fa-chevron-up');
+    if (icon.classList.contains('fa-chevron-down')) {
+        icon.classList.remove('fa-chevron-down');
+        icon.classList.add('fa-chevron-up');
+    } else {
+        icon.classList.remove('fa-chevron-up');
+        icon.classList.add('fa-chevron-down');
+    }
+});
+</script>
+{% endblock %}
